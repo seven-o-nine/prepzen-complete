@@ -1,9 +1,6 @@
 export type QuestionTag = 'blind-75' | 'leetcode-180' | 'core' | 'hld' | 'de' | 'lld';
 
-export interface TaggedQuestionMeta {
-  tags: QuestionTag[];
-  sheetOrder?: number;
-}
+export const DSA_ONLY_TAGS: QuestionTag[] = ['blind-75', 'leetcode-180', 'core'];
 
 const LC180_SLUGS = new Set([
   'two-sum', 'contains-duplicate', 'valid-anagram', 'group-anagrams', 'top-k-frequent-elements',
@@ -29,19 +26,26 @@ const LC180_SLUGS = new Set([
 ]);
 
 export function inferTags(id: string, track: string, leetcodeUrl?: string): QuestionTag[] {
-  const tags = new Set<QuestionTag>();
-  if (track === 'HLD') tags.add('hld');
-  if (track === 'DE') tags.add('de');
-  if (track === 'LLD') tags.add('lld');
-  if (track === 'DSA') {
-    tags.add('core');
-    if (id.startsWith('blind-')) tags.add('blind-75');
-    const slugMatch = leetcodeUrl?.match(/problems\/([^/]+)/);
-    const slug = slugMatch?.[1] ?? '';
-    if (LC180_SLUGS.has(slug) || id.includes('two-sum') || id.includes('stock') || id.includes('lru') || id.includes('min-window')) {
-      tags.add('leetcode-180');
-      tags.add('blind-75');
-    }
+  if (track !== 'DSA') {
+    if (track === 'HLD') return ['hld'];
+    if (track === 'DE') return ['de'];
+    if (track === 'LLD') return ['lld'];
+    return [];
+  }
+
+  const tags = new Set<QuestionTag>(['core']);
+  if (id.startsWith('blind-')) tags.add('blind-75');
+  const slugMatch = leetcodeUrl?.match(/problems\/([^/]+)/);
+  const slug = slugMatch?.[1] ?? '';
+  if (
+    LC180_SLUGS.has(slug) ||
+    id.includes('two-sum') ||
+    id.includes('stock') ||
+    id.includes('lru') ||
+    id.includes('min-window')
+  ) {
+    tags.add('leetcode-180');
+    tags.add('blind-75');
   }
   return Array.from(tags);
 }

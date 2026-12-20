@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { type TrackKey, type V5Question } from '../data/v5Catalog';
 import { ALL_V5_QUESTIONS as V5_QUESTIONS } from '../data/allV5Questions';
-import { inferTags, type QuestionTag } from '../data/questionTags';
+import { DSA_ONLY_TAGS, inferTags, type QuestionTag } from '../data/questionTags';
 import { DsaVisualizer } from './DsaVisualizer';
 import { SystemPlayground } from './SystemPlayground';
 import { RestHub } from './RestHub';
@@ -109,7 +109,7 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
   // Determine active question for Today or Track tabs
   const trackQuestions = useMemo(() => {
     const tr: TrackKey = tab === 'DSA' || tab === 'HLD' || tab === 'DE' || tab === 'LLD' ? tab : todayTrack;
-    return V5_QUESTIONS.filter((q) => q.track === tr);
+    return V5_QUESTIONS.filter((q) => q.track === tr && (tr !== 'DSA' || !q.systemBlueprint));
   }, [tab, todayTrack]);
 
   const activeQuestion: V5Question = useMemo(() => {
@@ -216,10 +216,10 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
           <button type="button" style={navBtn(tab === 'today')} onClick={() => setTab('today')}>Today</button>
           <button type="button" style={navBtn(tab === 'tracker')} onClick={() => setTab('tracker')}>Tracker</button>
           <button type="button" style={navBtn(tab === 'pomodoro')} onClick={() => setTab('pomodoro')}>Pomodoro</button>
-          <button type="button" style={navBtn(tab === 'DSA')} onClick={() => { setTab('DSA'); setQuestionOpened(false); }}>DSA</button>
-          <button type="button" style={navBtn(tab === 'HLD')} onClick={() => { setTab('HLD'); setQuestionOpened(false); }}>HLD</button>
-          <button type="button" style={navBtn(tab === 'DE')} onClick={() => { setTab('DE'); setQuestionOpened(false); }}>Data Eng</button>
-          <button type="button" style={navBtn(tab === 'LLD')} onClick={() => { setTab('LLD'); setQuestionOpened(false); }}>LLD</button>
+          <button type="button" style={navBtn(tab === 'DSA')} onClick={() => { setTab('DSA'); setQuestionOpened(false); setTagFilter('ALL'); }}>DSA</button>
+          <button type="button" style={navBtn(tab === 'HLD')} onClick={() => { setTab('HLD'); setQuestionOpened(false); setTagFilter('ALL'); }}>HLD</button>
+          <button type="button" style={navBtn(tab === 'DE')} onClick={() => { setTab('DE'); setQuestionOpened(false); setTagFilter('ALL'); }}>Data Eng</button>
+          <button type="button" style={navBtn(tab === 'LLD')} onClick={() => { setTab('LLD'); setQuestionOpened(false); setTagFilter('ALL'); }}>LLD</button>
           <button type="button" style={navBtn(tab === 'rest')} onClick={() => setTab('rest')}>Rest</button>
         </div>
       </header>
@@ -361,33 +361,38 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
                   </div>
 
                   <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {([
-                      ['ALL', 'All Tags'],
-                      ['blind-75', 'Blind 75'],
-                      ['leetcode-180', 'LeetCode 180'],
-                      ['core', 'Core DSA'],
-                      ['hld', 'HLD'],
-                      ['de', 'DE'],
-                      ['lld', 'LLD'],
-                    ] as const).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setTagFilter(key)}
-                        style={{
-                          padding: '5px 11px',
-                          borderRadius: 999,
-                          border: '1px solid #cbd5e1',
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          background: tagFilter === key ? '#27463a' : '#f8faf7',
-                          color: tagFilter === key ? '#ffffff' : '#27463a',
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
+                    {(tab === 'DSA'
+        ? ([
+            ['ALL', 'All DSA'],
+            ['blind-75', 'Blind 75'],
+            ['leetcode-180', 'LeetCode 180'],
+            ['core', 'Core DSA'],
+          ] as const)
+        : ([
+            ['ALL', 'All Tags'],
+            ...(tab === 'HLD' ? ([['hld', 'HLD']] as const) : []),
+            ...(tab === 'DE' ? ([['de', 'DE']] as const) : []),
+            ...(tab === 'LLD' ? ([['lld', 'LLD']] as const) : []),
+          ] as const)
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => setTagFilter(key)}
+          style={{
+            padding: '5px 11px',
+            borderRadius: 999,
+            border: '1px solid #cbd5e1',
+            fontSize: 12,
+            fontWeight: 700,
+            cursor: 'pointer',
+            background: tagFilter === key ? '#27463a' : '#f8faf7',
+            color: tagFilter === key ? '#ffffff' : '#27463a',
+          }}
+        >
+          {label}
+        </button>
+      ))}
                   </div>
                 </div>
 
@@ -395,19 +400,17 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
                   const diffRank: Record<string, number> = { Easy: 1, Medium: 2, Hard: 3 };
                   const statusRank: Record<string, number> = { in_progress: 0, todo: 1, done: 2 };
                   const qLower = searchQuery.trim().toLowerCase();
+                  const activeTrack: TrackKey = tab === 'DSA' || tab === 'HLD' || tab === 'DE' || tab === 'LLD' ? tab : todayTrack;
                   const rows = trackQuestions
-                    .filter((q) => {
+                    .filter((q) => q.track === activeTrack && (() => {
                       const tags = inferTags(q.id, q.track, q.leetcodeUrl);
                       if (tagFilter !== 'ALL' && !tags.includes(tagFilter)) return false;
                       const st = qLogs[q.id]?.status ?? 'todo';
                       if (statusFilter !== 'ALL' && st !== statusFilter) return false;
                       if (!qLower) return true;
-                      return (
-                        q.title.toLowerCase().includes(qLower) ||
-                        q.topic.toLowerCase().includes(qLower) ||
-                        q.companies.some((c) => c.toLowerCase().includes(qLower))
-                      );
-                    })
+                      const match = q.title.toLowerCase().includes(qLower) || q.topic.toLowerCase().includes(qLower) || q.companies.some((c) => c.toLowerCase().includes(qLower));
+                      return match;
+                    })())
                     .sort((a, b) => {
                       if (sortBy === 'title') return a.title.localeCompare(b.title);
                       if (sortBy === 'difficulty') return (diffRank[a.difficulty] ?? 9) - (diffRank[b.difficulty] ?? 9);
