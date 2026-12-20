@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+  function strings(m, keys) { return m is map && m.keys().hasAll(keys); }
+  match /questions/{questionId} {
+   allow read: if request.auth != null;
+   allow create: if request.auth != null
+    && request.resource.data.keys().hasOnly(['id','track','title','difficulty','topic','source_sheet','external_url','est_minutes','prompts','cue_card'])
+    && request.resource.data.id == questionId
+    && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 300
+    && request.resource.data.track in ['DSA','LLD','HLD','SD_TRICKS','BEHAVIORAL','FUN_GAMING','DATA_ENG','DE_HLD']
+    && request.resource.data.difficulty in ['Easy','Medium','Hard']
+    && request.resource.data.est_minutes is number && request.resource.data.est_minutes >= 5 && request.resource.data.est_minutes <= 480
+    && strings(request.resource.data.prompts,['conversation','walkthrough_and_solution','interviewer_questions'])
+    && request.resource.data.prompts.conversation is string && request.resource.data.prompts.walkthrough_and_solution is string && request.resource.data.prompts.interviewer_questions is string
+    && strings(request.resource.data.cue_card,['open','tradeoff','bottleneck','close'])
+    && request.resource.data.cue_card.open is string && request.resource.data.cue_card.tradeoff is string && request.resource.data.cue_card.bottleneck is string && request.resource.data.cue_card.close is string;
+   allow update, delete: if false;
+  }
+  match /users/{uid}/profile/main {
+   allow read: if owner(uid);
+   allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['name','preferred_track']) && request.resource.data.name is string && request.resource.data.name.size() <= 80 && request.resource.data.preferred_track is string;
+  }
+  match /users/{uid}/settings/main {
+   allow read: if owner(uid);
+   allow create, update: if owner(uid)
+    && request.resource.data.keys().hasOnly(['days_per_week','hours_per_day','theme','streak_days','last_active_date','remote_feed_url','completed_resources','preferred_track'])
+    && request.resource.data.days_per_week is int && request.resource.data.days_per_week >= 1 && request.resource.data.days_per_week <= 7
+    && request.resource.data.hours_per_day is number && request.resource.data.hours_per_day > 0 && request.resource.data.hours_per_day <= 24
+    && request.resource.data.theme in ['sage-light','sage-dark'] && request.resource.data.completed_resources is list;
+  }
+  match /users/{uid}/brain_stats/main {
+   allow read: if owner(uid);
+   allow create, update: if owner(uid)
+    && request.resource.data.keys().hasOnly(['math_best','memory_best','sys_numbers_best','mastered_cards','sessions_played'])
+    && request.resource.data.math_best is int && request.resource.data.math_best >= 0
+    && request.resource.data.memory_best is int && request.resource.data.memory_best >= 0
+    && request.resource.data.sys_numbers_best is int && request.resource.data.sys_numbers_best >= 0
+    && request.resource.data.sessions_played is int && request.resource.data.sessions_played >= 0 && request.resource.data.mastered_cards is list;
+  }
+  match /users/{uid}/progress/{questionId} {
+   allow read: if owner(uid);
+   allow create, update: if owner(uid)
+    && request.resource.data.keys().hasOnly(['status','time_spent_min','notes','needs_revision','review_due_date','completed_at'])
+    && request.resource.data.status in ['todo','in_progress','done']
+    && request.resource.data.time_spent_min is number && request.resource.data.time_spent_min >= 0
+    && request.resource.data.notes is string && request.resource.data.notes.size() <= 100000
+    && request.resource.data.needs_revision is bool;
+  }
+ }
+}
