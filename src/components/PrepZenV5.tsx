@@ -216,10 +216,10 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
           <button type="button" style={navBtn(tab === 'today')} onClick={() => setTab('today')}>Today</button>
           <button type="button" style={navBtn(tab === 'tracker')} onClick={() => setTab('tracker')}>Tracker</button>
           <button type="button" style={navBtn(tab === 'pomodoro')} onClick={() => setTab('pomodoro')}>Pomodoro</button>
-          <button type="button" style={navBtn(tab === 'DSA')} onClick={() => { setTab('DSA'); setQuestionOpened(false); setTagFilter('ALL'); }}>DSA</button>
-          <button type="button" style={navBtn(tab === 'HLD')} onClick={() => { setTab('HLD'); setQuestionOpened(false); setTagFilter('ALL'); }}>HLD</button>
-          <button type="button" style={navBtn(tab === 'DE')} onClick={() => { setTab('DE'); setQuestionOpened(false); setTagFilter('ALL'); }}>Data Eng</button>
-          <button type="button" style={navBtn(tab === 'LLD')} onClick={() => { setTab('LLD'); setQuestionOpened(false); setTagFilter('ALL'); }}>LLD</button>
+          <button type="button" style={navBtn(tab === 'DSA')} onClick={() => { setTab('DSA'); setQuestionOpened(false); setTagFilter('ALL'); setTagFilter('ALL'); }}>DSA</button>
+          <button type="button" style={navBtn(tab === 'HLD')} onClick={() => { setTab('HLD'); setQuestionOpened(false); setTagFilter('ALL'); setTagFilter('ALL'); }}>HLD</button>
+          <button type="button" style={navBtn(tab === 'DE')} onClick={() => { setTab('DE'); setQuestionOpened(false); setTagFilter('ALL'); setTagFilter('ALL'); }}>Data Eng</button>
+          <button type="button" style={navBtn(tab === 'LLD')} onClick={() => { setTab('LLD'); setQuestionOpened(false); setTagFilter('ALL'); setTagFilter('ALL'); }}>LLD</button>
           <button type="button" style={navBtn(tab === 'rest')} onClick={() => setTab('rest')}>Rest</button>
         </div>
       </header>

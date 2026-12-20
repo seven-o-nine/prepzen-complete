@@ -1,10 +1,10 @@
 # PrepZen — Current App State
 
-**Last Updated:** 2026-12-20 14:00 IST
+**Last Updated:** 2026-12-20 14:03 IST
 **Live URL:** https://prepzen-e7649.web.app/
 **GitHub Repo:** https://github.com/seven-o-nine/prepzen-complete
-**Version:** v5.2.2 (Strict Track Isolation — DSA Tab Contains Only DSA)
+**Version:** v5.3 (Strict Track Isolation Across DSA, HLD/SE, DE, and LLD)
 
 ## Latest Change Applied
-- **Request:** Remove HLD/DE/LLD items and tags from the DSA tab so each track shows only its own questions.
-- **Solution Applied:** Updated `src/data/questionTags.ts` and `src/components/PrepZenV5.tsx` to enforce `q.track === activeTrack`, reset `tagFilter` on tab switches, and restrict DSA tag pills to `blind-75`, `leetcode-180`, and `core`.
+- **Request:** Apply the same strict track isolation and question expansion to DE, SE/HLD, and LLD tabs so each track only displays its own items.
+- **Solution Applied:** Added `src/data/trackCatalogExtensions.ts` (CDC/Iceberg, Hive CBO, Data Contracts, Distributed Search, Notification Engine, Parking Lot, Pub/Sub), merged into `ALL_V5_QUESTIONS`, and verified per-track filtering in `PrepZenV5.tsx`.

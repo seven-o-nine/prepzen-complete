@@ -1,4 +1,5 @@
 import { V5_QUESTIONS, type V5Question } from './v5Catalog';
+import { EXTRA_TRACK_QUESTIONS } from './trackCatalogExtensions';
 
 export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
   {
@@ -3261,5 +3262,6 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
 
 export const ALL_V5_QUESTIONS: V5Question[] = [
   ...V5_QUESTIONS,
+  ...EXTRA_TRACK_QUESTIONS,
   ...BLIND_75_DSA_QUESTIONS,
 ];
