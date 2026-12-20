@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { V5_QUESTIONS, type TrackKey, type V5Question } from '../data/v5Catalog';
+import { type TrackKey, type V5Question } from '../data/v5Catalog';
+import { ALL_V5_QUESTIONS as V5_QUESTIONS } from '../data/allV5Questions';
 import { DsaVisualizer } from './DsaVisualizer';
 import { SystemPlayground } from './SystemPlayground';
 import { RestHub } from './RestHub';
@@ -364,6 +365,9 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
                     <option value="in_progress">In progress</option>
                     <option value="done">Done ✅</option>
                   </select>
+                  {activeLog.status === 'done' && (
+                    <button type="button" onClick={() => setQStatus('todo')} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Undo Done</button>
+                  )}
                   {activeQuestion.leetcodeUrl && (
                     <a href={activeQuestion.leetcodeUrl} target="_blank" rel="noopener noreferrer" style={{ padding: '7px 12px', borderRadius: 8, background: '#27463a', color: '#fff', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
                       LeetCode ↗
