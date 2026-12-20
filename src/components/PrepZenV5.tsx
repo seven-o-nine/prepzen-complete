@@ -605,6 +605,21 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
 
               {/* INNER TAB 2: APPROACH & TRICKS */}
               {innerTab === 'approach' && (
+                <div style={{ background: '#eef5f0', border: '1px solid #c7d9cc', borderRadius: 12, padding: 14, marginBottom: 10 }}>
+                  <strong style={{ fontSize: 13.5, color: '#27463a' }}>Data Flow &amp; Architecture</strong>
+                  <p style={{ margin: '6px 0 8px', fontSize: 13, color: '#1f2924' }}>
+                    {activeQuestion.flowDescription ?? activeQuestion.summary}
+                  </p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {(activeQuestion.conceptsUsed ?? [activeQuestion.topic]).map((c) => (
+                      <span key={c} style={{ padding: '3px 9px', borderRadius: 999, background: '#ffffff', border: '1px solid #cbd5e1', fontSize: 11.5, fontWeight: 700, color: '#27463a' }}>
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {innerTab === 'approach' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div style={{ background: '#f8faf7', border: '1px solid #dce3d9', borderRadius: 12, padding: 14 }}>
                     <strong style={{ fontSize: 14, color: '#27463a' }}>Step-by-Step Approach</strong>

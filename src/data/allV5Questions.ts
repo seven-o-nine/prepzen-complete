@@ -1,4 +1,5 @@
 import { V5_QUESTIONS, type V5Question } from './v5Catalog';
+import { HLD_30_QUESTIONS, DE_30_QUESTIONS } from './hldDe30Catalog';
 import { EXTRA_TRACK_QUESTIONS } from './trackCatalogExtensions';
 
 export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
@@ -3260,8 +3261,20 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
   }
 ];
 
+const ENRICHED_BASE: V5Question[] = V5_QUESTIONS.map((q) => ({
+  ...q,
+  flowDescription:
+    q.flowDescription ??
+    (q.track === 'DSA'
+      ? 'Input validation -> state/pointer setup -> invariant transition -> optimal return.'
+      : 'Client request -> gateway/router -> cache/worker tier -> durable store + async telemetry.'),
+  conceptsUsed: q.conceptsUsed ?? [q.topic, q.tier],
+}));
+
 export const ALL_V5_QUESTIONS: V5Question[] = [
-  ...V5_QUESTIONS,
+  ...ENRICHED_BASE,
+  ...HLD_30_QUESTIONS,
+  ...DE_30_QUESTIONS,
   ...EXTRA_TRACK_QUESTIONS,
   ...BLIND_75_DSA_QUESTIONS,
 ];

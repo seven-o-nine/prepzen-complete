@@ -77,6 +77,8 @@ export interface V5Question {
   tricks: string[];
   drawbacks: string[];
   dsaApproaches?: DsaApproach[];
+  flowDescription?: string;
+  conceptsUsed?: string[];
   systemBlueprint?: SystemBlueprint;
 }
 
