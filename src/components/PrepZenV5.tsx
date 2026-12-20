@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { type TrackKey, type V5Question } from '../data/v5Catalog';
 import { ALL_V5_QUESTIONS as V5_QUESTIONS } from '../data/allV5Questions';
+import { inferTags, type QuestionTag } from '../data/questionTags';
 import { DsaVisualizer } from './DsaVisualizer';
 import { SystemPlayground } from './SystemPlayground';
 import { RestHub } from './RestHub';
@@ -55,6 +56,11 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
   const [swRunning, setSwRunning] = useState(false);
   const [swSec, setSwSec] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
+  const [questionOpened, setQuestionOpened] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tagFilter, setTagFilter] = useState<'ALL' | QuestionTag>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'todo' | 'in_progress' | 'done'>('ALL');
+  const [sortBy, setSortBy] = useState<'default' | 'title' | 'difficulty' | 'status'>('default');
 
   // Pomodoro state (persisted)
   const [pomoMins, setPomoMins] = useState(25);
@@ -210,10 +216,10 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
           <button type="button" style={navBtn(tab === 'today')} onClick={() => setTab('today')}>Today</button>
           <button type="button" style={navBtn(tab === 'tracker')} onClick={() => setTab('tracker')}>Tracker</button>
           <button type="button" style={navBtn(tab === 'pomodoro')} onClick={() => setTab('pomodoro')}>Pomodoro</button>
-          <button type="button" style={navBtn(tab === 'DSA')} onClick={() => setTab('DSA')}>DSA</button>
-          <button type="button" style={navBtn(tab === 'HLD')} onClick={() => setTab('HLD')}>HLD</button>
-          <button type="button" style={navBtn(tab === 'DE')} onClick={() => setTab('DE')}>Data Eng</button>
-          <button type="button" style={navBtn(tab === 'LLD')} onClick={() => setTab('LLD')}>LLD</button>
+          <button type="button" style={navBtn(tab === 'DSA')} onClick={() => { setTab('DSA'); setQuestionOpened(false); }}>DSA</button>
+          <button type="button" style={navBtn(tab === 'HLD')} onClick={() => { setTab('HLD'); setQuestionOpened(false); }}>HLD</button>
+          <button type="button" style={navBtn(tab === 'DE')} onClick={() => { setTab('DE'); setQuestionOpened(false); }}>Data Eng</button>
+          <button type="button" style={navBtn(tab === 'LLD')} onClick={() => { setTab('LLD'); setQuestionOpened(false); }}>LLD</button>
           <button type="button" style={navBtn(tab === 'rest')} onClick={() => setTab('rest')}>Rest</button>
         </div>
       </header>
@@ -320,31 +326,183 @@ export const PrepZenV5: React.FC<{ legacyTracker?: React.ReactNode }> = () => {
                   Next Question →
                 </button>
               </div>
+            ) : !questionOpened ? (
+              /* COMPLETE LIST VIEW (Search, Tag Filters: Blind 75 / LeetCode 180, Status, Sort) */
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ ...statCard, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search questions, topics, companies..."
+                      style={{ flex: 1, minWidth: 220, padding: '9px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 13.5 }}
+                    />
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'todo' | 'in_progress' | 'done')}
+                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 12.5, fontWeight: 700 }}
+                    >
+                      <option value="ALL">All Statuses</option>
+                      <option value="todo">To do</option>
+                      <option value="in_progress">In progress</option>
+                      <option value="done">Done</option>
+                    </select>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as 'default' | 'title' | 'difficulty' | 'status')}
+                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 12.5, fontWeight: 700 }}
+                    >
+                      <option value="default">Sort: Default</option>
+                      <option value="title">Sort: Title (A-Z)</option>
+                      <option value="difficulty">Sort: Difficulty</option>
+                      <option value="status">Sort: Status</option>
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
+                    {([
+                      ['ALL', 'All Tags'],
+                      ['blind-75', 'Blind 75'],
+                      ['leetcode-180', 'LeetCode 180'],
+                      ['core', 'Core DSA'],
+                      ['hld', 'HLD'],
+                      ['de', 'DE'],
+                      ['lld', 'LLD'],
+                    ] as const).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setTagFilter(key)}
+                        style={{
+                          padding: '5px 11px',
+                          borderRadius: 999,
+                          border: '1px solid #cbd5e1',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: tagFilter === key ? '#27463a' : '#f8faf7',
+                          color: tagFilter === key ? '#ffffff' : '#27463a',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(() => {
+                  const diffRank: Record<string, number> = { Easy: 1, Medium: 2, Hard: 3 };
+                  const statusRank: Record<string, number> = { in_progress: 0, todo: 1, done: 2 };
+                  const qLower = searchQuery.trim().toLowerCase();
+                  const rows = trackQuestions
+                    .filter((q) => {
+                      const tags = inferTags(q.id, q.track, q.leetcodeUrl);
+                      if (tagFilter !== 'ALL' && !tags.includes(tagFilter)) return false;
+                      const st = qLogs[q.id]?.status ?? 'todo';
+                      if (statusFilter !== 'ALL' && st !== statusFilter) return false;
+                      if (!qLower) return true;
+                      return (
+                        q.title.toLowerCase().includes(qLower) ||
+                        q.topic.toLowerCase().includes(qLower) ||
+                        q.companies.some((c) => c.toLowerCase().includes(qLower))
+                      );
+                    })
+                    .sort((a, b) => {
+                      if (sortBy === 'title') return a.title.localeCompare(b.title);
+                      if (sortBy === 'difficulty') return (diffRank[a.difficulty] ?? 9) - (diffRank[b.difficulty] ?? 9);
+                      if (sortBy === 'status') {
+                        const sa = statusRank[qLogs[a.id]?.status ?? 'todo'] ?? 9;
+                        const sb = statusRank[qLogs[b.id]?.status ?? 'todo'] ?? 9;
+                        return sa - sb;
+                      }
+                      return 0;
+                    });
+
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ fontSize: 12.5, color: '#55665d', fontWeight: 700 }}>
+                        Showing {rows.length} questions — click any row to open it in its own focused tab
+                      </div>
+                      {rows.map((q) => {
+                        const st = qLogs[q.id]?.status ?? 'todo';
+                        const tags = inferTags(q.id, q.track, q.leetcodeUrl);
+                        return (
+                          <div
+                            key={q.id}
+                            onClick={() => {
+                              setSelectedQId(q.id);
+                              setQuestionOpened(true);
+                            }}
+                            style={{
+                              background: '#ffffff',
+                              border: '1px solid #dce3d9',
+                              borderRadius: 12,
+                              padding: '12px 16px',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: 12,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <strong style={{ fontSize: 15, color: '#1f2924' }}>{q.title}</strong>
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 11.5 }}>
+                                <span style={{ color: '#4a7362', fontWeight: 700 }}>{q.topic}</span>
+                                <span>·</span>
+                                <span>{q.difficulty}</span>
+                                {tags.map((tg) => (
+                                  <span key={tg} style={{ padding: '2px 7px', borderRadius: 999, background: '#eef5f0', color: '#27463a', fontWeight: 700 }}>
+                                    {tg}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
+                              <span style={{ fontSize: 12, fontWeight: 700, padding: '4px 9px', borderRadius: 8, background: st === 'done' ? '#dcfce7' : '#f1f5f9', color: st === 'done' ? '#166534' : '#334155' }}>
+                                {st === 'done' ? 'Done ✅' : st === 'in_progress' ? 'In progress' : 'To do'}
+                              </span>
+                              {st === 'done' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setQLogs((prev) => ({
+                                      ...prev,
+                                      [q.id]: { status: 'todo', runs: prev[q.id]?.runs ?? [] },
+                                    }))
+                                  }
+                                  style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+                                >
+                                  Undo Done
+                                </button>
+                              )}
+                              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#27463a' }}>Open →</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
             ) : (
-              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
-                {trackQuestions.map((q) => (
-                  <button
-                    key={q.id}
-                    type="button"
-                    onClick={() => setSelectedQId(q.id)}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 10,
-                      border: q.id === activeQuestion.id ? '2px solid #27463a' : '1px solid #dce3d9',
-                      background: q.id === activeQuestion.id ? '#eef5f0' : '#ffffff',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <div style={{ fontSize: 10, fontWeight: 700, color: '#4a7362' }}>{q.tier} · {qLogs[q.id]?.status === 'done' ? '✅ Done' : q.difficulty}</div>
-                    <div style={{ fontSize: 13, fontWeight: 700 }}>{q.title}</div>
-                  </button>
-                ))}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setQuestionOpened(false)}
+                  style={{ padding: '7px 13px', borderRadius: 9, border: '1px solid #cbd5e1', background: '#ffffff', color: '#27463a', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  ← Back to {tab === 'DE' ? 'Data Eng' : tab} List
+                </button>
               </div>
             )}
 
-            {/* Question Card */}
+            {(tab === 'today' || questionOpened) && (
+              <div />
+            )}
+            
             <article style={{ background: '#ffffff', border: '1px solid #dce3d9', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
                 <div>

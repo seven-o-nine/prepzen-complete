@@ -1,10 +1,10 @@
 # PrepZen — Current App State
 
-**Last Updated:** 2026-12-20 13:49 IST
+**Last Updated:** 2026-12-20 13:55 IST
 **Live URL:** https://prepzen-e7649.web.app/
 **GitHub Repo:** https://github.com/seven-o-nine/prepzen-complete
-**Version:** v5.1 (Expanded Blind 75 DSA Catalog + Undo Done + GitHub Sync)
+**Version:** v5.2.1 (JSX Syntax Fix + Full List View + Tag Filters)
 
 ## Latest Change Applied
-- **Request:** Expand DSA questions with Blind 75 / core problems, add Undo Done, and sync state to GitHub.
-- **Solution Applied:** Created `src/data/allV5Questions.ts` (Node 26 ESM-safe), wired `ALL_V5_QUESTIONS` into `PrepZenV5.tsx`, and added an **Undo Done** button.
+- **Request:** Fix TS2657 / TS1005 JSX syntax errors in `src/components/PrepZenV5.tsx` caused by inline `onClick` patch replacement.
+- **Solution Applied:** Wrapped multi-statement `setTab(...); setQuestionOpened(false);` handlers in braces and verified the `questionOpened` conditional close.
