@@ -31,20 +31,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (HashSet)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for HashSet.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -79,20 +75,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Frequency Count)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Frequency Count.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -127,20 +119,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Canonical Key)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Canonical Key.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -175,20 +163,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Bucket Sort / Heap)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Bucket Sort / Heap.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -223,20 +207,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Prefix / Suffix)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Prefix / Suffix.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -271,20 +251,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Bitmask / Sets)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Bitmask / Sets.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -319,20 +295,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (HashSet Streak)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for HashSet Streak.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -367,20 +339,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Converging Pointers)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Converging Pointers.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -415,20 +383,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Sorted Shrink)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Sorted Shrink.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -463,20 +427,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Sort + Dedupe)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Sort + Dedupe.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -511,20 +471,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Greedy Shrink)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Greedy Shrink.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -559,20 +515,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Max Left/Right)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Max Left/Right.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -607,20 +559,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Index Map)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Index Map.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -655,20 +603,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Window Max Freq)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Window Max Freq.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -703,20 +647,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Fixed Window)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Fixed Window.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -751,20 +691,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Monotonic Deque)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Monotonic Deque.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -799,20 +735,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Matching Stack)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Matching Stack.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -847,20 +779,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Next Greater)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Next Greater.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -895,20 +823,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Span Boundaries)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Span Boundaries.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -943,20 +867,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Half Interval)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Half Interval.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -991,20 +911,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Flattened Index)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Flattened Index.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1039,20 +955,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Answer Space)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Answer Space.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1087,20 +999,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Pivot Halving)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Pivot Halving.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1135,20 +1043,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Sorted Half Check)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Sorted Half Check.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1183,20 +1087,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Pointer Flip)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Pointer Flip.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1231,20 +1131,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Dummy Head)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Dummy Head.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1279,20 +1175,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Mid + Reverse + Merge)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Mid + Reverse + Merge.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1327,20 +1219,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (N-Gap Pointers)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for N-Gap Pointers.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1375,20 +1263,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Fast & Slow)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Fast & Slow.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1423,20 +1307,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Min-Heap K-Way)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Min-Heap K-Way.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1471,20 +1351,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (DFS Swap)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for DFS Swap.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1519,20 +1395,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Postorder DFS)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Postorder DFS.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1567,20 +1439,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Height + Global Max)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Height + Global Max.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1615,20 +1483,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Bottom-Up Check)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Bottom-Up Check.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1663,20 +1527,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Structural DFS)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Structural DFS.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1711,20 +1571,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Subtree Match)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Subtree Match.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1759,20 +1615,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Split Property)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Split Property.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1807,20 +1659,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (BFS Queue)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for BFS Queue.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1855,20 +1703,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Min/Max Bounds)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Min/Max Bounds.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1903,20 +1747,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Inorder DFS)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Inorder DFS.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1951,20 +1791,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Index Map Split)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Index Map Split.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -1999,20 +1835,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Gain Clamping)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Gain Clamping.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2047,20 +1879,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Preorder Codec)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Preorder Codec.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2095,20 +1923,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Min-Heap K)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Min-Heap K.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2143,20 +1967,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Pick / Skip)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Pick / Skip.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2191,20 +2011,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Power Set)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Power Set.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2239,20 +2055,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Swap Recursion)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Swap Recursion.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2287,20 +2099,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Grid DFS + Visited)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Grid DFS + Visited.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2335,20 +2143,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Flood Fill BFS/DFS)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Flood Fill BFS/DFS.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2383,20 +2187,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Node Map DFS)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Node Map DFS.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2431,20 +2231,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Reverse Multi-BFS)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Reverse Multi-BFS.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2479,20 +2275,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Topo Sort / Kahn)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Topo Sort / Kahn.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2527,20 +2319,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Dijkstra Min-Heap)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Dijkstra Min-Heap.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2575,20 +2363,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Fibonacci State)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Fibonacci State.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2623,20 +2407,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Skip vs Rob)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Skip vs Rob.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2671,20 +2451,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Two Ranges)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Two Ranges.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2719,20 +2495,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Expand Center)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Expand Center.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2767,20 +2539,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Center Count)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Center Count.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2815,20 +2583,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (1/2-Digit Transitions)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for 1/2-Digit Transitions.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2863,20 +2627,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Unbounded Knapsack)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Unbounded Knapsack.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2911,20 +2671,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Min & Max Track)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Min & Max Track.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -2959,20 +2715,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (BFS / DP Cut)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for BFS / DP Cut.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3007,20 +2759,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Patience Tails)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Patience Tails.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3055,20 +2803,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Grid Roll)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Grid Roll.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3103,20 +2847,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (LCS Table)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for LCS Table.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3151,20 +2891,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Sort + Overlap)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Sort + Overlap.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3199,20 +2935,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Three-Phase Sweep)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Three-Phase Sweep.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3247,20 +2979,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Earliest End)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Earliest End.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3295,20 +3023,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Min-Heap End)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Min-Heap End.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3343,20 +3067,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (XOR / Gauss)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for XOR / Gauss.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3391,20 +3111,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (i & (i-1))',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for i & (i-1).', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3439,20 +3155,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Shift Accumulate)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Shift Accumulate.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3487,20 +3199,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (Brian Kernighan)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for Brian Kernighan.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
@@ -3535,20 +3243,16 @@ export const BLIND_75_DSA_QUESTIONS: V5Question[] = [
         whatIfDifferent: 'If input is a stream or memory is capped, adapt the state structure accordingly.',
         code: [
           'public Object solve(int[] nums) {',
-          '  // 1. Validate edge cases & initialize state (XOR + Carry)',
           '  int left = 0, right = nums.length - 1;',
-          '  while (left <= right) {',
-          '    // 2. Update invariant & track best answer',
-          '    left++;',
-          '  }',
+          '  while (left <= right) { left++; }',
           '  return best;',
           '}'
         ],
         arraySample: ['0', '1', '2', '3', '4', '5'],
         steps: [
           { line: 2, left: 0, right: 5, note: 'Initialize pointers/state for XOR + Carry.', state: 'Ready' },
-          { line: 5, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
-          { line: 8, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
+          { line: 3, left: 1, right: 4, note: 'Advance and maintain invariant.', state: 'In Progress' },
+          { line: 4, left: 5, right: 5, note: 'Return optimal result.', state: 'Done' }
         ]
       }
     ]
