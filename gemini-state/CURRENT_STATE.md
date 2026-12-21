@@ -1,7 +1,6 @@
 # PrepZen Current State
 
-- **Active Mode:** Track Bookmarking App + SD Numbers + Behavioural Bank + Rest Hub
-- **Entry Point:** `src/main.tsx` mounts `<PrepZenV5 />`
+- **Theme:** Light editorial palette (`#faf8f5` canvas, `#ffffff` cards, indigo/teal/amber/rose accents)
 - **Active Tabs:** `DSA`, `HLD`, `Data Eng`, `LLD`, `SD Numbers`, `Behavioural`, `Rest`
-- **Storage:** Client-side `localStorage` (`prepzen_bookmarks_v1`, `prepzen_behavioural_practiced_v1`)
+- **SD Numbers Studio:** Log-scale memory map + concept inspector + interactive DAU/storage scale simulator + flip flashcards + quiz
 - **Preserved Module:** `src/components/RestHub.tsx`

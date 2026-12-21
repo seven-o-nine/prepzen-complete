@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Bookmark,
   Plus,
@@ -11,11 +11,19 @@ import {
   Users,
   CheckCircle2,
   RotateCcw,
+  Layers,
+  Brain,
+  HelpCircle,
+  Sparkles,
+  ArrowRight,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { RestHub } from './RestHub';
 
 export type TrackId = 'DSA' | 'HLD' | 'DE' | 'LLD';
 type TabId = TrackId | 'NUMBERS' | 'BEHAVIOURAL' | 'REST';
+type NumbersMode = 'MAP' | 'CARDS' | 'QUIZ';
 
 interface BookmarkItem {
   id: string;
@@ -30,8 +38,19 @@ interface SystemNumberItem {
   id: string;
   metric: string;
   value: string;
-  category: 'Latency' | 'Throughput & Scale' | 'Storage & Memory' | 'Networking';
+  nsEquivalent: number; // log10-friendly nanoseconds for visual memory map
+  category: 'Latency' | 'Throughput & Scale' | 'Storage & Memory' | 'Networking' | 'Reliability & Math';
   ruleOfThumb: string;
+  interviewTrap: string;
+}
+
+interface QuizQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  answerIndex: number;
+  explanation: string;
+  category: string;
 }
 
 interface BehaviouralQuestion {
@@ -44,123 +63,207 @@ interface BehaviouralQuestion {
 
 const BOOKMARK_STORAGE_KEY = 'prepzen_bookmarks_v1';
 const BEHAVIOURAL_PRACTICED_KEY = 'prepzen_behavioural_practiced_v1';
+const CARD_MASTERED_KEY = 'prepzen_sd_cards_mastered_v1';
 
-const TRACKS: { id: TrackId; label: string; color: string }[] = [
-  { id: 'DSA', label: 'DSA', color: '#3b82f6' },
-  { id: 'HLD', label: 'HLD', color: '#8b5cf6' },
-  { id: 'DE', label: 'Data Eng', color: '#10b981' },
-  { id: 'LLD', label: 'LLD', color: '#f59e0b' },
+const TRACKS: { id: TrackId; label: string; accent: string; softBg: string }[] = [
+  { id: 'DSA', label: 'DSA', accent: '#2563eb', softBg: '#eff6ff' },
+  { id: 'HLD', label: 'HLD', accent: '#7c3aed', softBg: '#f5f3ff' },
+  { id: 'DE', label: 'Data Eng', accent: '#0d9488', softBg: '#f0fdfa' },
+  { id: 'LLD', label: 'LLD', accent: '#d97706', softBg: '#fffbeb' },
 ];
-
-// No pre-seeded bookmarks: user can add their own links per track.
-// This seed list is kept only as a quick one-click "Import Starter Links" option if desired.
-const STARTER_BOOKMARKS: Omit<BookmarkItem, 'createdAt'>[] = [];
 
 const SYSTEM_DESIGN_NUMBERS: SystemNumberItem[] = [
   {
     id: 'l1-cache',
     metric: 'L1 cache reference',
     value: '~0.5 ns',
+    nsEquivalent: 0.5,
     category: 'Latency',
-    ruleOfThumb: 'CPU-local; essentially free inside a tight loop.',
+    ruleOfThumb: 'CPU-local; tight loops stay here.',
+    interviewTrap: 'Assuming all in-memory reads take the same time as L1.',
   },
   {
     id: 'branch-mispredict',
     metric: 'Branch mispredict',
     value: '~5 ns',
+    nsEquivalent: 5,
     category: 'Latency',
-    ruleOfThumb: '10x slower than L1; why predictable branches matter in hot paths.',
+    ruleOfThumb: '~10x L1; hot-path conditionals add up.',
+    interviewTrap: 'Ignoring pipeline flushes in high-frequency parsers.',
   },
   {
     id: 'l2-cache',
     metric: 'L2 cache reference',
     value: '~7 ns',
+    nsEquivalent: 7,
     category: 'Latency',
-    ruleOfThumb: '~14x L1; still sub-10ns.',
+    ruleOfThumb: '~14x L1; pointer chasing breaks locality.',
+    interviewTrap: 'Using linked lists/trees where contiguous arrays fit L2.',
   },
   {
     id: 'mutex-lock',
     metric: 'Mutex lock / unlock',
     value: '~25 ns',
+    nsEquivalent: 25,
     category: 'Latency',
-    ruleOfThumb: 'Contention kills throughput fast; prefer lock-free/partitioned designs.',
+    ruleOfThumb: 'Uncontended is fast; contention explodes p99.',
+    interviewTrap: 'Holding locks across I/O or network calls.',
   },
   {
     id: 'main-memory',
     metric: 'Main memory (RAM) reference',
     value: '~100 ns',
-    category: 'Latency',
-    ruleOfThumb: '200x L1; in-memory indexes live here.',
-  },
-  {
-    id: 'snappy-1mb',
-    metric: 'Compress 1 MB with Snappy',
-    value: '~3 ms',
-    category: 'Latency',
-    ruleOfThumb: 'Cheap enough to compress Kafka/Parquet payloads on the fly.',
-  },
-  {
-    id: 'ssd-random',
-    metric: 'SSD random read',
-    value: '~16 µs (0.016 ms)',
+    nsEquivalent: 100,
     category: 'Storage & Memory',
-    ruleOfThumb: '~160x RAM; NVMe makes random point lookups viable.',
+    ruleOfThumb: '200x L1; great for hot hash indexes.',
+    interviewTrap: 'Forgetting GC pauses & object header overhead in JVM.',
   },
   {
     id: 'seq-read-1mb-mem',
-    metric: 'Read 1 MB sequentially from memory',
+    metric: 'Sequential read 1 MB (RAM)',
     value: '~250 µs',
+    nsEquivalent: 250_000,
     category: 'Storage & Memory',
-    ruleOfThumb: 'Sequential scans beat random I/O by orders of magnitude.',
+    ruleOfThumb: 'Contiguous scans crush random lookups.',
+    interviewTrap: 'Treating 1 MB as a single 100ns read.',
   },
   {
     id: 'rtt-same-dc',
-    metric: 'Round trip within same datacenter',
+    metric: 'Same-DC RPC round trip',
     value: '~0.5 ms',
-    category: 'Latency',
-    ruleOfThumb: 'Chained RPCs add up quickly; batch or pipeline calls.',
+    nsEquivalent: 500_000,
+    category: 'Networking',
+    ruleOfThumb: '10 serial hops = 5 ms before DB work.',
+    interviewTrap: 'N+1 microservice fan-out on synchronous paths.',
   },
   {
     id: 'seq-read-1mb-ssd',
-    metric: 'Read 1 MB sequentially from SSD',
+    metric: 'Sequential read 1 MB (SSD)',
     value: '~1 ms',
+    nsEquivalent: 1_000_000,
     category: 'Storage & Memory',
-    ruleOfThumb: 'Great for columnar/log segment reads.',
+    ruleOfThumb: 'Ideal for Parquet/ORC segments & WAL catch-up.',
+    interviewTrap: 'Small unbatched reads under-utilizing NVMe queues.',
+  },
+  {
+    id: 'snappy-1mb',
+    metric: 'Snappy compress 1 MB',
+    value: '~3 ms',
+    nsEquivalent: 3_000_000,
+    category: 'Latency',
+    ruleOfThumb: 'Worth enabling on Kafka & object-store writes.',
+    interviewTrap: 'Using heavy Zstd/Gzip levels on ultra-low-latency sync APIs.',
   },
   {
     id: 'disk-seek',
-    metric: 'HDD disk seek',
+    metric: 'HDD seek',
     value: '~10 ms',
+    nsEquivalent: 10_000_000,
     category: 'Storage & Memory',
-    ruleOfThumb: 'Avoid random HDD seeks; append-only logs win.',
+    ruleOfThumb: 'Append-only sequential writes only.',
+    interviewTrap: 'Random B-tree updates on spinning disks.',
   },
   {
     id: 'rtt-us-cross-dc',
-    metric: 'Packet round trip (CA -> NY -> CA)',
+    metric: 'Cross-continent RTT (CA -> NY -> CA)',
     value: '~150 ms',
+    nsEquivalent: 150_000_000,
     category: 'Networking',
-    ruleOfThumb: 'Cross-region synchronous quorum writes hurt p99 latency.',
+    ruleOfThumb: 'Synchronous multi-region quorum writes hurt UX.',
+    interviewTrap: 'Promising <50ms global writes with single-leader consensus.',
   },
   {
-    id: 'qps-day-to-sec',
-    metric: 'Seconds in a day / RPS multiplier',
-    value: '86,400 s (~10^5 s)',
+    id: 'qps-multiplier',
+    metric: 'Seconds in a day',
+    value: '86,400 s (~10^5)',
+    nsEquivalent: 1_000_000_000,
     category: 'Throughput & Scale',
-    ruleOfThumb: '100k writes/day ≈ ~1.15 QPS; 8.64B/day ≈ 100k QPS.',
+    ruleOfThumb: '100k/day ≈ 1.15 QPS; 8.64B/day ≈ 100k QPS.',
+    interviewTrap: 'Using average QPS instead of 3x–5x peak traffic.',
   },
   {
-    id: 'ascii-char',
-    metric: 'Char / UUID / Timestamp sizes',
-    value: '1B / 16B / 8B',
-    category: 'Storage & Memory',
-    ruleOfThumb: '1M rows * 1 KB ≈ 1 GB before indexes and replication.',
-  },
-  {
-    id: 'network-1gbps',
-    metric: '1 Gbps link practical throughput',
+    id: 'link-1gbps',
+    metric: '1 Gbps link practical cap',
     value: '~100–125 MB/s',
+    nsEquivalent: 2_000_000_000,
     category: 'Networking',
-    ruleOfThumb: 'Always budget ~20–30% overhead for framing, TLS, and retries.',
+    ruleOfThumb: 'Reserve ~25% headroom for TLS, framing, retries.',
+    interviewTrap: 'Confusing gigabits (Gbps) with gigabytes (GB/s).',
+  },
+  {
+    id: 'littles-law',
+    metric: "Little's Law (L = λ × W)",
+    value: 'Concurrency = QPS × Latency',
+    nsEquivalent: 5_000_000_000,
+    category: 'Reliability & Math',
+    ruleOfThumb: '10k QPS × 50ms = 500 in-flight requests.',
+    interviewTrap: 'Sizing DB connection pools without checking p99 latency.',
+  },
+  {
+    id: 'bloom-bits',
+    metric: 'Bloom filter @ 1% FPR',
+    value: '~9.6 bits / key',
+    nsEquivalent: 8_000_000_000,
+    category: 'Reliability & Math',
+    ruleOfThumb: '100M keys ≈ ~120 MB in RAM to skip disk misses.',
+    interviewTrap: 'Forgetting false positives still hit storage (no false negatives).',
+  },
+  {
+    id: 'replication-rule',
+    metric: 'Quorum & 80/20 cache rule',
+    value: 'W + R > N · 20% = 80%',
+    nsEquivalent: 10_000_000_000,
+    category: 'Throughput & Scale',
+    ruleOfThumb: 'Cache ~1–5% of total dataset for hot reads, not 100%.',
+    interviewTrap: 'Ignoring split-brain/clock skew in quorum math.',
+  },
+];
+
+const SD_QUIZ_QUESTIONS: QuizQuestion[] = [
+  {
+    id: 'q1',
+    prompt: 'A service handles 10,000 QPS with an average latency of 50 ms. Roughly how many concurrent in-flight requests exist (Little’s Law)?',
+    options: ['50', '500', '5,000', '50,000'],
+    answerIndex: 1,
+    explanation: 'L = λ × W = 10,000/s × 0.05s = 500 concurrent requests.',
+    category: 'Reliability & Math',
+  },
+  {
+    id: 'q2',
+    prompt: 'Roughly how many seconds are in a day for quick QPS back-of-the-envelope math?',
+    options: ['24,000', '60,000', '86,400', '144,000'],
+    answerIndex: 2,
+    explanation: '24 × 60 × 60 = 86,400 seconds (~10^5).',
+    category: 'Throughput & Scale',
+  },
+  {
+    id: 'q3',
+    prompt: 'Which latency ordering from fastest to slowest is accurate?',
+    options: [
+      'RAM -> L1 Cache -> Same-DC RTT -> Cross-DC RTT',
+      'L1 Cache -> RAM -> Same-DC RTT -> Cross-DC RTT',
+      'L1 Cache -> Same-DC RTT -> RAM -> Cross-DC RTT',
+      'RAM -> Same-DC RTT -> L1 Cache -> Cross-DC RTT',
+    ],
+    answerIndex: 1,
+    explanation: 'L1 (~0.5ns) < RAM (~100ns) < Same-DC RTT (~0.5ms) < Cross-DC RTT (~150ms).',
+    category: 'Latency',
+  },
+  {
+    id: 'q4',
+    prompt: 'What is the practical throughput ceiling of a 1 Gbps network link after protocol overhead?',
+    options: ['~1000 MB/s', '~500 MB/s', '~100–125 MB/s', '~10–12 MB/s'],
+    answerIndex: 2,
+    explanation: '1 Gbps = 125 MB/s theoretical; real-world framing/TLS sits around 100–125 MB/s.',
+    category: 'Networking',
+  },
+  {
+    id: 'q5',
+    prompt: 'Roughly how many bits per key does a Bloom filter need for a ~1% false-positive rate?',
+    options: ['~2 bits', '~9.6 bits', '~32 bits', '~64 bits'],
+    answerIndex: 1,
+    explanation: 'm/n = -ln(p) / (ln 2)^2 ≈ 9.6 bits per element at p = 0.01.',
+    category: 'Reliability & Math',
   },
 ];
 
@@ -193,20 +296,6 @@ const BEHAVIOURAL_QUESTIONS: BehaviouralQuestion[] = [
     starPrompt: 'How you broke ambiguity into milestones, aligned on non-goals/SLOs early, and shipped an incremental MVP.',
     keySignals: ['Ruthless scoping', 'Stakeholder cadence', 'Iterative delivery'],
   },
-  {
-    id: 'bq-5',
-    competency: 'Mentorship & Code Quality',
-    question: 'Tell me about a time you raised the bar for engineering quality (testing, reviews, observability) across your team.',
-    starPrompt: 'Identify the systemic bottleneck, introduce a lightweight standard/template, and measure adoption without slowing shipping.',
-    keySignals: ['Force multiplier', 'Actionable feedback', 'Measurable impact'],
-  },
-  {
-    id: 'bq-6',
-    competency: 'Mistakes & Growth',
-    question: 'What is the biggest technical mistake you have made, and what changed in how you engineer afterward?',
-    starPrompt: 'Own it directly with zero deflection; highlight the specific habit, checklist, or design review rule you adopted.',
-    keySignals: ['Accountability', 'Systems thinking', 'Durable behavior change'],
-  },
 ];
 
 interface PrepZenV5Props {
@@ -221,17 +310,48 @@ function normalizeUrl(raw: string): string {
 }
 
 export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
-  const [activeTab, setActiveTab] = useState<TabId>('DSA');
-  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() => {
+  const [activeTab, setActiveTab] = useState<TabId>('NUMBERS');
+  const [numbersMode, setNumbersMode] = useState<NumbersMode>('MAP');
+  const [selectedMetricId, setSelectedMetricId] = useState<string>('main-memory');
+
+  // Scale simulator state
+  const [dauMillions, setDauMillions] = useState<number>(10);
+  const [avgPayloadKb, setAvgPayloadKb] = useState<number>(2);
+
+  // Flashcard state
+  const [cardIndex, setCardIndex] = useState<number>(0);
+  const [revealAnswer, setRevealAnswer] = useState<boolean>(false);
+  const [masteredCards, setMasteredCards] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem(BOOKMARK_STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as BookmarkItem[];
-      return STARTER_BOOKMARKS.map((b, idx) => ({ ...b, createdAt: Date.now() - idx * 1000 }));
+      const saved = localStorage.getItem(CARD_MASTERED_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
     } catch {
       return [];
     }
   });
 
+  // Quiz state
+  const [quizIndex, setQuizIndex] = useState<number>(0);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [quizScore, setQuizScore] = useState<number>(0);
+  const [quizStreak, setQuizStreak] = useState<number>(0);
+
+  // Bookmarks
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(BOOKMARK_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as BookmarkItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const [note, setNote] = useState('');
+  const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
+
+  // Behavioural
   const [practicedIds, setPracticedIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(BEHAVIOURAL_PRACTICED_KEY);
@@ -240,103 +360,107 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
       return [];
     }
   });
-
-  const [title, setTitle] = useState('');
-  const [url, setUrl] = useState('');
-  const [note, setNote] = useState('');
-  const [search, setSearch] = useState('');
-  const [error, setError] = useState('');
-  const [numberCategory, setNumberCategory] = useState<string>('All');
   const [competencyFilter, setCompetencyFilter] = useState<string>('All');
 
   useEffect(() => {
     try {
       localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(bookmarks));
-    } catch {
-      // ignore storage quota errors
-    }
+    } catch {}
   }, [bookmarks]);
 
   useEffect(() => {
     try {
       localStorage.setItem(BEHAVIOURAL_PRACTICED_KEY, JSON.stringify(practicedIds));
-    } catch {
-      // ignore storage quota errors
-    }
+    } catch {}
   }, [practicedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CARD_MASTERED_KEY, JSON.stringify(masteredCards));
+    } catch {}
+  }, [masteredCards]);
 
   const isTrackTab = (tab: TabId): tab is TrackId =>
     tab === 'DSA' || tab === 'HLD' || tab === 'DE' || tab === 'LLD';
 
+  const currentTrackMeta = TRACKS.find((t) => t.id === activeTab);
+  const countForTrack = (track: TrackId) => bookmarks.filter((b) => b.track === track).length;
+
+  const selectedMetric =
+    SYSTEM_DESIGN_NUMBERS.find((m) => m.id === selectedMetricId) || SYSTEM_DESIGN_NUMBERS[0];
+
+  const scaleMetrics = useMemo(() => {
+    const dailyEvents = dauMillions * 1_000_000;
+    const avgQps = dailyEvents / 86_400;
+    const peakQps = avgQps * 3.5;
+    const dailyGb = (dailyEvents * avgPayloadKb) / (1024 * 1024);
+    const yearlyTb = (dailyGb * 365) / 1024;
+    return { avgQps, peakQps, dailyGb, yearlyTb };
+  }, [dauMillions, avgPayloadKb]);
+
   const handleAddBookmark = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isTrackTab(activeTab)) return;
-
     const cleanUrl = normalizeUrl(url);
     if (!cleanUrl) {
       setError('Please enter a valid link URL.');
       return;
     }
-
-    let fallbackTitle = cleanUrl;
+    let hostTitle = cleanUrl;
     try {
-      fallbackTitle = new URL(cleanUrl).hostname.replace(/^www\./, '');
+      hostTitle = new URL(cleanUrl).hostname.replace(/^www\./, '');
     } catch {
       setError('Please enter a valid URL.');
       return;
     }
-
-    const newItem: BookmarkItem = {
+    const item: BookmarkItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      title: title.trim() || fallbackTitle,
+      title: title.trim() || hostTitle,
       url: cleanUrl,
       track: activeTab,
       note: note.trim() || undefined,
       createdAt: Date.now(),
     };
-
-    setBookmarks((prev) => [newItem, ...prev]);
+    setBookmarks((prev) => [item, ...prev]);
     setTitle('');
     setUrl('');
     setNote('');
     setError('');
   };
 
-  const handleDeleteBookmark = (id: string) => {
-    setBookmarks((prev) => prev.filter((item) => item.id !== id));
+  const activeCard = SYSTEM_DESIGN_NUMBERS[cardIndex % SYSTEM_DESIGN_NUMBERS.length];
+  const activeQuiz = SD_QUIZ_QUESTIONS[quizIndex % SD_QUIZ_QUESTIONS.length];
+
+  const handleSelectQuizOption = (idx: number) => {
+    if (selectedOption !== null) return;
+    setSelectedOption(idx);
+    if (idx === activeQuiz.answerIndex) {
+      setQuizScore((s) => s + 1);
+      setQuizStreak((st) => st + 1);
+    } else {
+      setQuizStreak(0);
+    }
   };
 
-  const togglePracticed = (id: string) => {
-    setPracticedIds((prev) =>
+  const nextQuizQuestion = () => {
+    setSelectedOption(null);
+    setQuizIndex((i) => (i + 1) % SD_QUIZ_QUESTIONS.length);
+  };
+
+  const toggleCardMastered = (id: string) => {
+    setMasteredCards((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
-  const currentTrackMeta = TRACKS.find((t) => t.id === activeTab);
-  const countForTrack = (track: TrackId) => bookmarks.filter((b) => b.track === track).length;
-
   const filteredBookmarks = bookmarks.filter((item) => {
-    if (!isTrackTab(activeTab)) return false;
-    if (item.track !== activeTab) return false;
+    if (!isTrackTab(activeTab) || item.track !== activeTab) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (
       item.title.toLowerCase().includes(q) ||
       item.url.toLowerCase().includes(q) ||
       (item.note || '').toLowerCase().includes(q)
-    );
-  });
-
-  const numberCategories = ['All', 'Latency', 'Storage & Memory', 'Networking', 'Throughput & Scale'];
-  const filteredNumbers = SYSTEM_DESIGN_NUMBERS.filter((item) => {
-    const matchesCat = numberCategory === 'All' || item.category === numberCategory;
-    if (!matchesCat) return false;
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      item.metric.toLowerCase().includes(q) ||
-      item.value.toLowerCase().includes(q) ||
-      item.ruleOfThumb.toLowerCase().includes(q)
     );
   });
 
@@ -353,28 +477,32 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
     );
   });
 
+  const maxLog = Math.log10(15_000_000_000);
+  const minLog = Math.log10(0.2);
+
   return (
     <div
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0f172a',
-        color: '#f8fafc',
+        backgroundColor: '#faf8f5',
+        color: '#0f172a',
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       }}
     >
-      {/* Top Navigation */}
+      {/* Top Bar */}
       <header
         style={{
-          borderBottom: '1px solid #1e293b',
-          backgroundColor: '#0f172a',
+          backgroundColor: '#ffffff',
+          borderBottom: '1px solid #e2e8f0',
           position: 'sticky',
           top: 0,
           zIndex: 20,
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
         }}
       >
         <div
           style={{
-            maxWidth: '1120px',
+            maxWidth: '1160px',
             margin: '0 auto',
             padding: '14px 20px',
             display: 'flex',
@@ -385,13 +513,30 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Bookmark size={22} color="#60a5fa" />
-            <span style={{ fontWeight: 700, fontSize: '18px', letterSpacing: '-0.02em' }}>
-              PrepZen Bookmarks
-            </span>
+            <div
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '10px',
+                backgroundColor: '#eef2ff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Bookmark size={18} color="#4f46e5" />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '17px', letterSpacing: '-0.02em' }}>
+                PrepZen Studio
+              </div>
+              <div style={{ fontSize: '11px', color: '#64748b' }}>
+                Bookmarks · SD Memory Map · Rest
+              </div>
+            </div>
           </div>
 
-          <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
             {TRACKS.map((track) => {
               const isActive = activeTab === track.id;
               return (
@@ -406,11 +551,11 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: isActive ? `1px solid ${track.color}` : '1px solid #334155',
-                    backgroundColor: isActive ? `${track.color}22` : '#1e293b',
-                    color: isActive ? '#f8fafc' : '#cbd5e1',
+                    padding: '7px 12px',
+                    borderRadius: '9px',
+                    border: isActive ? `1.5px solid ${track.accent}` : '1px solid #e2e8f0',
+                    backgroundColor: isActive ? track.softBg : '#ffffff',
+                    color: isActive ? track.accent : '#334155',
                     fontSize: '13px',
                     fontWeight: isActive ? 600 : 500,
                     cursor: 'pointer',
@@ -422,8 +567,8 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                       fontSize: '11px',
                       padding: '1px 6px',
                       borderRadius: '999px',
-                      backgroundColor: '#0f172a',
-                      color: '#94a3b8',
+                      backgroundColor: '#f1f5f9',
+                      color: '#475569',
                     }}
                   >
                     {countForTrack(track.id)}
@@ -433,19 +578,16 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
             })}
 
             <button
-              onClick={() => {
-                setActiveTab('NUMBERS');
-                setSearch('');
-              }}
+              onClick={() => setActiveTab('NUMBERS')}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: activeTab === 'NUMBERS' ? '1px solid #06b6d4' : '1px solid #334155',
-                backgroundColor: activeTab === 'NUMBERS' ? '#06b6d422' : '#1e293b',
-                color: activeTab === 'NUMBERS' ? '#f8fafc' : '#cbd5e1',
+                padding: '7px 12px',
+                borderRadius: '9px',
+                border: activeTab === 'NUMBERS' ? '1.5px solid #0d9488' : '1px solid #e2e8f0',
+                backgroundColor: activeTab === 'NUMBERS' ? '#f0fdfa' : '#ffffff',
+                color: activeTab === 'NUMBERS' ? '#0f766e' : '#334155',
                 fontSize: '13px',
                 fontWeight: activeTab === 'NUMBERS' ? 600 : 500,
                 cursor: 'pointer',
@@ -464,11 +606,11 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: activeTab === 'BEHAVIOURAL' ? '1px solid #a855f7' : '1px solid #334155',
-                backgroundColor: activeTab === 'BEHAVIOURAL' ? '#a855f722' : '#1e293b',
-                color: activeTab === 'BEHAVIOURAL' ? '#f8fafc' : '#cbd5e1',
+                padding: '7px 12px',
+                borderRadius: '9px',
+                border: activeTab === 'BEHAVIOURAL' ? '1.5px solid #4f46e5' : '1px solid #e2e8f0',
+                backgroundColor: activeTab === 'BEHAVIOURAL' ? '#eef2ff' : '#ffffff',
+                color: activeTab === 'BEHAVIOURAL' ? '#4338ca' : '#334155',
                 fontSize: '13px',
                 fontWeight: activeTab === 'BEHAVIOURAL' ? 600 : 500,
                 cursor: 'pointer',
@@ -484,11 +626,11 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: activeTab === 'REST' ? '1px solid #ec4899' : '1px solid #334155',
-                backgroundColor: activeTab === 'REST' ? '#ec489922' : '#1e293b',
-                color: activeTab === 'REST' ? '#f8fafc' : '#cbd5e1',
+                padding: '7px 12px',
+                borderRadius: '9px',
+                border: activeTab === 'REST' ? '1.5px solid #e11d48' : '1px solid #e2e8f0',
+                backgroundColor: activeTab === 'REST' ? '#fff1f2' : '#ffffff',
+                color: activeTab === 'REST' ? '#be123c' : '#334155',
                 fontSize: '13px',
                 fontWeight: activeTab === 'REST' ? 600 : 500,
                 cursor: 'pointer',
@@ -501,133 +643,456 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main style={{ maxWidth: '1120px', margin: '0 auto', padding: '24px 20px' }}>
+      <main style={{ maxWidth: '1160px', margin: '0 auto', padding: '26px 20px' }}>
         {activeTab === 'REST' && <RestHub />}
 
         {activeTab === 'NUMBERS' && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 6px 0' }}>
-                System Design Numbers to Memorise
-              </h1>
-              <p style={{ margin: 0, color: '#94a3b8', fontSize: '14px' }}>
-                Back-of-the-envelope latency, throughput, networking, and storage anchors for HLD & Data Engineering rounds.
-              </p>
-            </div>
-
             <div
               style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '10px',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                marginBottom: '18px',
+                gap: '14px',
+                marginBottom: '20px',
               }}
             >
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {numberCategories.map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setNumberCategory(cat)}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '999px',
-                      border: numberCategory === cat ? '1px solid #06b6d4' : '1px solid #334155',
-                      backgroundColor: numberCategory === cat ? '#06b6d422' : '#1e293b',
-                      color: numberCategory === cat ? '#67e8f9' : '#cbd5e1',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {cat}
-                  </button>
-                ))}
+              <div>
+                <h1 style={{ fontSize: '26px', fontWeight: 700, margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>
+                  System Design Numbers Studio
+                </h1>
+                <p style={{ margin: 0, color: '#475569', fontSize: '14px' }}>
+                  Log-scale memory map, interactive flashcards, scale math, and rapid-fire quizzes.
+                </p>
               </div>
 
-              <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
-                <Search
-                  size={15}
-                  color="#64748b"
-                  style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-                />
-                <input
-                  type="text"
-                  placeholder="Filter numbers..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px 8px 34px',
-                    borderRadius: '8px',
-                    border: '1px solid #334155',
-                    backgroundColor: '#1e293b',
-                    color: '#f8fafc',
-                    fontSize: '13px',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                />
+              <div
+                style={{
+                  display: 'inline-flex',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '4px',
+                  gap: '4px',
+                }}
+              >
+                {(
+                  [
+                    { id: 'MAP', label: 'Memory Map', icon: Layers },
+                    { id: 'CARDS', label: 'Flashcards', icon: Brain },
+                    { id: 'QUIZ', label: 'Quiz', icon: HelpCircle },
+                  ] as const
+                ).map((mode) => {
+                  const Icon = mode.icon;
+                  const active = numbersMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      onClick={() => setNumbersMode(mode.id)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '7px 13px',
+                        borderRadius: '7px',
+                        border: 'none',
+                        backgroundColor: active ? '#0f766e' : 'transparent',
+                        color: active ? '#ffffff' : '#475569',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Icon size={14} />
+                      <span>{mode.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              {filteredNumbers.map((item) => (
-                <div
-                  key={item.id}
+            {numbersMode === 'MAP' && (
+              <div style={{ display: 'grid', gap: '18px' }}>
+                {/* Log-Scale Interactive Memory Map */}
+                <section
                   style={{
-                    backgroundColor: '#1e293b',
-                    border: '1px solid #334155',
-                    borderRadius: '10px',
-                    padding: '14px 16px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '16px',
+                    padding: '20px',
+                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontSize: '11px', color: '#67e8f9', fontWeight: 600 }}>
-                      {item.category}
-                    </span>
-                    <span style={{ fontSize: '14px', color: '#f8fafc', fontWeight: 700 }}>
-                      {item.value}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '15px' }}>
+                      <Sparkles size={16} color="#0d9488" />
+                      <span>Orders-of-Magnitude Memory Map (Click any node to inspect)</span>
+                    </div>
+                    <span style={{ fontSize: '12px', color: '#64748b' }}>
+                      Logarithmic scale · 0.5 ns to ~10s+ anchors
                     </span>
                   </div>
-                  <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '6px' }}>
-                    {item.metric}
+
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    {SYSTEM_DESIGN_NUMBERS.map((item) => {
+                      const pct = Math.max(
+                        6,
+                        Math.min(100, ((Math.log10(item.nsEquivalent) - minLog) / (maxLog - minLog)) * 100)
+                      );
+                      const isSelected = item.id === selectedMetric.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => setSelectedMetricId(item.id)}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'minmax(170px, 240px) 1fr 125px',
+                            alignItems: 'center',
+                            gap: '12px',
+                            padding: '8px 12px',
+                            borderRadius: '10px',
+                            border: isSelected ? '1.5px solid #0d9488' : '1px solid #f1f5f9',
+                            backgroundColor: isSelected ? '#f0fdfa' : '#faf8f5',
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                            {item.metric}
+                          </span>
+                          <div style={{ height: '10px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+                            <div
+                              style={{
+                                width: `${pct}%`,
+                                height: '100%',
+                                borderRadius: '999px',
+                                background: isSelected
+                                  ? 'linear-gradient(90deg, #0d9488, #2563eb)'
+                                  : '#94a3b8',
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e', textAlign: 'right' }}>
+                            {item.value}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div style={{ fontSize: '13px', color: '#94a3b8', marginTop: '6px', lineHeight: 1.45 }}>
-                    {item.ruleOfThumb}
+                </section>
+
+                {/* Inspector + Live Scale Calculator */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+                  <section
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '16px',
+                      padding: '20px',
+                    }}
+                  >
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#0d9488', textTransform: 'uppercase' }}>
+                      Selected Concept · {selectedMetric.category}
+                    </div>
+                    <h2 style={{ margin: '6px 0 4px 0', fontSize: '20px' }}>{selectedMetric.metric}</h2>
+                    <div style={{ fontSize: '16px', fontWeight: 700, color: '#4f46e5', marginBottom: '12px' }}>
+                      {selectedMetric.value}
+                    </div>
+                    <p style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#334155', lineHeight: 1.55 }}>
+                      <strong>Rule of thumb:</strong> {selectedMetric.ruleOfThumb}
+                    </p>
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        backgroundColor: '#fffbeb',
+                        border: '1px solid #fde68a',
+                        fontSize: '13px',
+                        color: '#92400e',
+                      }}
+                    >
+                      <strong>Interview trap:</strong> {selectedMetric.interviewTrap}
+                    </div>
+                  </section>
+
+                  <section
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '16px',
+                      padding: '20px',
+                    }}
+                  >
+                    <h2 style={{ margin: '0 0 12px 0', fontSize: '18px' }}>Interactive Scale Simulator</h2>
+                    <label style={{ display: 'block', fontSize: '13px', color: '#475569', marginBottom: '12px' }}>
+                      Daily Active Users: <strong>{dauMillions}M DAU</strong>
+                      <input
+                        type="range"
+                        min={1}
+                        max={200}
+                        value={dauMillions}
+                        onChange={(e) => setDauMillions(Number(e.target.value))}
+                        style={{ width: '100%', marginTop: '6px' }}
+                      />
+                    </label>
+                    <label style={{ display: 'block', fontSize: '13px', color: '#475569', marginBottom: '16px' }}>
+                      Avg Event Size: <strong>{avgPayloadKb} KB</strong>
+                      <input
+                        type="range"
+                        min={1}
+                        max={50}
+                        value={avgPayloadKb}
+                        onChange={(e) => setAvgPayloadKb(Number(e.target.value))}
+                        style={{ width: '100%', marginTop: '6px' }}
+                      />
+                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      <div style={{ backgroundColor: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>Avg QPS</div>
+                        <div style={{ fontSize: '18px', fontWeight: 700 }}>{Math.round(scaleMetrics.avgQps).toLocaleString()}</div>
+                      </div>
+                      <div style={{ backgroundColor: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>Est. Peak (3.5x)</div>
+                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#4f46e5' }}>
+                          {Math.round(scaleMetrics.peakQps).toLocaleString()}
+                        </div>
+                      </div>
+                      <div style={{ backgroundColor: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>Daily Volume</div>
+                        <div style={{ fontSize: '18px', fontWeight: 700 }}>{scaleMetrics.dailyGb.toFixed(1)} GB</div>
+                      </div>
+                      <div style={{ backgroundColor: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>Yearly Raw Storage</div>
+                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#0d9488' }}>
+                          {scaleMetrics.yearlyTb.toFixed(1)} TB
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {numbersMode === 'CARDS' && (
+              <div style={{ maxWidth: '680px', margin: '0 auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '13px', color: '#475569' }}>
+                  <span>
+                    Card {(cardIndex % SYSTEM_DESIGN_NUMBERS.length) + 1} of {SYSTEM_DESIGN_NUMBERS.length}
+                  </span>
+                  <span>Mastered: {masteredCards.length}</span>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '18px',
+                    padding: '28px',
+                    boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#0f766e',
+                      backgroundColor: '#f0fdfa',
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {activeCard.category}
+                  </span>
+                  <h2 style={{ fontSize: '24px', margin: '14px 0 8px 0' }}>{activeCard.metric}</h2>
+
+                  {revealAnswer ? (
+                    <div style={{ marginTop: '14px' }}>
+                      <div style={{ fontSize: '22px', fontWeight: 700, color: '#4f46e5', marginBottom: '10px' }}>
+                        {activeCard.value}
+                      </div>
+                      <p style={{ margin: '0 0 8px 0', color: '#334155', lineHeight: 1.55 }}>
+                        {activeCard.ruleOfThumb}
+                      </p>
+                      <p style={{ margin: 0, color: '#b45309', fontSize: '13px' }}>
+                        Trap: {activeCard.interviewTrap}
+                      </p>
+                    </div>
+                  ) : (
+                    <p style={{ color: '#64748b', fontSize: '14px', margin: '14px 0 22px 0' }}>
+                      Recall the order-of-magnitude number and trade-off, then reveal.
+                    </p>
+                  )}
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '22px' }}>
+                    <button
+                      onClick={() => setRevealAnswer((r) => !r)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#faf8f5',
+                        color: '#0f172a',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {revealAnswer ? <EyeOff size={15} /> : <Eye size={15} />}
+                      <span>{revealAnswer ? 'Hide Answer' : 'Reveal Answer'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => toggleCardMastered(activeCard.id)}
+                      style={{
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        border: '1px solid #0d9488',
+                        backgroundColor: masteredCards.includes(activeCard.id) ? '#0d9488' : '#ffffff',
+                        color: masteredCards.includes(activeCard.id) ? '#ffffff' : '#0f766e',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {masteredCards.includes(activeCard.id) ? 'Mastered ✓' : 'Mark Mastered'}
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setRevealAnswer(false);
+                        setCardIndex((i) => (i + 1) % SYSTEM_DESIGN_NUMBERS.length);
+                      }}
+                      style={{
+                        marginLeft: 'auto',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        border: 'none',
+                        backgroundColor: '#4f46e5',
+                        color: '#ffffff',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>Next Card</span>
+                      <ArrowRight size={15} />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
+
+            {numbersMode === 'QUIZ' && (
+              <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '13px', color: '#475569' }}>
+                  <span>
+                    Question {(quizIndex % SD_QUIZ_QUESTIONS.length) + 1} of {SD_QUIZ_QUESTIONS.length}
+                  </span>
+                  <span>
+                    Score: <strong>{quizScore}</strong> · Streak: <strong>{quizStreak}</strong>
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '18px',
+                    padding: '26px',
+                    boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#4f46e5', marginBottom: '8px' }}>
+                    {activeQuiz.category}
+                  </div>
+                  <h2 style={{ fontSize: '19px', margin: '0 0 18px 0', lineHeight: 1.45 }}>
+                    {activeQuiz.prompt}
+                  </h2>
+
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {activeQuiz.options.map((opt, idx) => {
+                      const answered = selectedOption !== null;
+                      const isPicked = selectedOption === idx;
+                      const isCorrect = idx === activeQuiz.answerIndex;
+                      let bg = '#faf8f5';
+                      let border = '1px solid #e2e8f0';
+                      if (answered && isCorrect) {
+                        bg = '#f0fdf4';
+                        border = '1.5px solid #16a34a';
+                      } else if (answered && isPicked && !isCorrect) {
+                        bg = '#fef2f2';
+                        border = '1.5px solid #dc2626';
+                      }
+                      return (
+                        <button
+                          key={opt}
+                          onClick={() => handleSelectQuizOption(idx)}
+                          style={{
+                            padding: '12px 14px',
+                            borderRadius: '10px',
+                            border,
+                            backgroundColor: bg,
+                            color: '#0f172a',
+                            textAlign: 'left',
+                            fontSize: '14px',
+                            fontWeight: 500,
+                            cursor: answered ? 'default' : 'pointer',
+                          }}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedOption !== null && (
+                    <div
+                      style={{
+                        marginTop: '16px',
+                        padding: '14px',
+                        borderRadius: '12px',
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '13px',
+                        color: '#334155',
+                      }}
+                    >
+                      <strong>Explanation:</strong> {activeQuiz.explanation}
+                      <div style={{ marginTop: '12px' }}>
+                        <button
+                          onClick={nextQuizQuestion}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: '#0d9488',
+                            color: '#ffffff',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Next Question
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === 'BEHAVIOURAL' && (
           <div>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                marginBottom: '20px',
-              }}
-            >
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '12px', marginBottom: '20px' }}>
               <div>
-                <h1 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 6px 0' }}>
-                  Behavioural Interview Bank
-                </h1>
-                <p style={{ margin: 0, color: '#94a3b8', fontSize: '14px' }}>
-                  STAR structure prompts and senior-level signals. Practiced: {practicedIds.length} / {BEHAVIOURAL_QUESTIONS.length}
+                <h1 style={{ fontSize: '25px', fontWeight: 700, margin: '0 0 4px 0' }}>Behavioural Bank</h1>
+                <p style={{ margin: 0, color: '#475569', fontSize: '14px' }}>
+                  Practiced: {practicedIds.length} / {BEHAVIOURAL_QUESTIONS.length}
                 </p>
               </div>
               {practicedIds.length > 0 && (
@@ -639,154 +1104,100 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                     gap: '6px',
                     padding: '7px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #334155',
-                    backgroundColor: '#1e293b',
-                    color: '#cbd5e1',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
+                    color: '#334155',
                     fontSize: '12px',
                     cursor: 'pointer',
                   }}
                 >
                   <RotateCcw size={13} />
-                  <span>Reset practiced</span>
+                  <span>Reset</span>
                 </button>
               )}
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '10px',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '18px',
-              }}
-            >
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {competencies.map((comp) => (
-                  <button
-                    key={comp}
-                    onClick={() => setCompetencyFilter(comp)}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '999px',
-                      border: competencyFilter === comp ? '1px solid #a855f7' : '1px solid #334155',
-                      backgroundColor: competencyFilter === comp ? '#a855f722' : '#1e293b',
-                      color: competencyFilter === comp ? '#e9d5ff' : '#cbd5e1',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {comp}
-                  </button>
-                ))}
-              </div>
-
-              <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
-                <Search
-                  size={15}
-                  color="#64748b"
-                  style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
-                />
-                <input
-                  type="text"
-                  placeholder="Search questions..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+              {competencies.map((comp) => (
+                <button
+                  key={comp}
+                  onClick={() => setCompetencyFilter(comp)}
                   style={{
-                    width: '100%',
-                    padding: '8px 12px 8px 34px',
-                    borderRadius: '8px',
-                    border: '1px solid #334155',
-                    backgroundColor: '#1e293b',
-                    color: '#f8fafc',
-                    fontSize: '13px',
-                    outline: 'none',
-                    boxSizing: 'border-box',
+                    padding: '6px 12px',
+                    borderRadius: '999px',
+                    border: competencyFilter === comp ? '1.5px solid #4f46e5' : '1px solid #e2e8f0',
+                    backgroundColor: competencyFilter === comp ? '#eef2ff' : '#ffffff',
+                    color: competencyFilter === comp ? '#4338ca' : '#475569',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
                   }}
-                />
-              </div>
+                >
+                  {comp}
+                </button>
+              ))}
             </div>
 
             <div style={{ display: 'grid', gap: '12px' }}>
               {filteredBehavioural.map((item) => {
-                const isDone = practicedIds.includes(item.id);
+                const done = practicedIds.includes(item.id);
                 return (
                   <div
                     key={item.id}
                     style={{
-                      backgroundColor: '#1e293b',
-                      border: isDone ? '1px solid #10b98166' : '1px solid #334155',
-                      borderRadius: '12px',
-                      padding: '16px 18px',
+                      backgroundColor: '#ffffff',
+                      border: done ? '1.5px solid #0d9488' : '1px solid #e2e8f0',
+                      borderRadius: '14px',
+                      padding: '18px',
                     }}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                      }}
-                    >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start' }}>
                       <div>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            color: '#c084fc',
-                            backgroundColor: '#a855f71a',
-                            padding: '2px 8px',
-                            borderRadius: '999px',
-                          }}
-                        >
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#4f46e5' }}>
                           {item.competency}
                         </span>
-                        <h3 style={{ margin: '8px 0 6px 0', fontSize: '16px', fontWeight: 600 }}>
-                          {item.question}
-                        </h3>
+                        <h3 style={{ margin: '6px 0', fontSize: '16px' }}>{item.question}</h3>
                       </div>
-
                       <button
-                        onClick={() => togglePracticed(item.id)}
+                        onClick={() =>
+                          setPracticedIds((prev) =>
+                            prev.includes(item.id) ? prev.filter((x) => x !== item.id) : [...prev, item.id]
+                          )
+                        }
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '5px',
                           padding: '6px 10px',
                           borderRadius: '8px',
-                          border: isDone ? '1px solid #10b981' : '1px solid #475569',
-                          backgroundColor: isDone ? '#10b98122' : '#0f172a',
-                          color: isDone ? '#6ee7b7' : '#cbd5e1',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: done ? '#f0fdf4' : '#faf8f5',
+                          color: done ? '#15803d' : '#334155',
                           fontSize: '12px',
+                          fontWeight: 600,
                           cursor: 'pointer',
-                          flexShrink: 0,
                         }}
                       >
                         <CheckCircle2 size={14} />
-                        <span>{isDone ? 'Practiced' : 'Mark done'}</span>
+                        <span>{done ? 'Practiced' : 'Mark done'}</span>
                       </button>
                     </div>
-
-                    <p style={{ margin: '6px 0 10px 0', fontSize: '13px', color: '#cbd5e1', lineHeight: 1.5 }}>
-                      <strong style={{ color: '#f8fafc' }}>STAR guide:</strong> {item.starPrompt}
+                    <p style={{ margin: '6px 0 10px 0', fontSize: '13px', color: '#475569' }}>
+                      <strong>STAR:</strong> {item.starPrompt}
                     </p>
-
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                      {item.keySignals.map((sig) => (
+                      {item.keySignals.map((s) => (
                         <span
-                          key={sig}
+                          key={s}
                           style={{
                             fontSize: '11px',
-                            color: '#94a3b8',
-                            backgroundColor: '#0f172a',
-                            border: '1px solid #334155',
-                            padding: '2px 8px',
+                            backgroundColor: '#f1f5f9',
+                            color: '#334155',
+                            padding: '3px 8px',
                             borderRadius: '6px',
                           }}
                         >
-                          {sig}
+                          {s}
                         </span>
                       ))}
                     </div>
@@ -799,86 +1210,51 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
         {isTrackTab(activeTab) && (
           <div>
-            <div style={{ marginBottom: '20px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 6px 0' }}>
-                {currentTrackMeta?.label} Bookmarks
-              </h1>
-              <p style={{ margin: 0, color: '#94a3b8', fontSize: '14px' }}>
-                Save and organize your links for {currentTrackMeta?.label}. Everything stays in your browser.
-              </p>
-            </div>
+            <h1 style={{ fontSize: '25px', fontWeight: 700, margin: '0 0 6px 0' }}>
+              {currentTrackMeta?.label} Bookmarks
+            </h1>
+            <p style={{ margin: '0 0 18px 0', color: '#475569', fontSize: '14px' }}>
+              Save links for {currentTrackMeta?.label} in your browser.
+            </p>
 
-            {/* Add Bookmark Form */}
             <form
               onSubmit={handleAddBookmark}
               style={{
-                backgroundColor: '#1e293b',
-                border: '1px solid #334155',
-                borderRadius: '12px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '14px',
                 padding: '16px',
-                marginBottom: '24px',
+                marginBottom: '20px',
                 display: 'grid',
-                gap: '12px',
+                gap: '10px',
               }}
             >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                  gap: '12px',
-                }}
-              >
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
                 <input
                   type="text"
-                  placeholder="Title (optional, e.g. Striver A2Z Sheet)"
+                  placeholder="Title (optional)"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #475569',
-                    backgroundColor: '#0f172a',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                  }}
+                  style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                 />
                 <input
                   type="text"
-                  placeholder="https://example.com/resource"
+                  placeholder="https://example.com"
                   value={url}
                   onChange={(e) => {
                     setUrl(e.target.value);
                     if (error) setError('');
                   }}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #475569',
-                    backgroundColor: '#0f172a',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                  }}
+                  style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                 />
               </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 <input
                   type="text"
                   placeholder="Short note (optional)"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  style={{
-                    flex: '1 1 240px',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #475569',
-                    backgroundColor: '#0f172a',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                  }}
+                  style={{ flex: '1 1 220px', padding: '10px 12px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '14px' }}
                 />
                 <button
                   type="submit"
@@ -887,12 +1263,11 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                     alignItems: 'center',
                     gap: '6px',
                     padding: '10px 18px',
-                    borderRadius: '8px',
+                    borderRadius: '9px',
                     border: 'none',
-                    backgroundColor: currentTrackMeta?.color || '#3b82f6',
+                    backgroundColor: currentTrackMeta?.accent || '#4f46e5',
                     color: '#ffffff',
                     fontWeight: 600,
-                    fontSize: '14px',
                     cursor: 'pointer',
                   }}
                 >
@@ -900,56 +1275,42 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                   <span>Add Bookmark</span>
                 </button>
               </div>
-
-              {error && <div style={{ color: '#f87171', fontSize: '13px' }}>{error}</div>}
+              {error && <div style={{ color: '#dc2626', fontSize: '13px' }}>{error}</div>}
             </form>
 
-            {/* Search Filter */}
             {countForTrack(activeTab) > 0 && (
-              <div style={{ position: 'relative', marginBottom: '16px', maxWidth: '380px' }}>
-                <Search
-                  size={16}
-                  color="#64748b"
-                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-                />
+              <div style={{ position: 'relative', maxWidth: '360px', marginBottom: '14px' }}>
+                <Search size={15} color="#64748b" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="text"
-                  placeholder={`Search ${currentTrackMeta?.label} bookmarks...`}
+                  placeholder="Search bookmarks..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   style={{
                     width: '100%',
                     padding: '9px 12px 9px 36px',
-                    borderRadius: '8px',
-                    border: '1px solid #334155',
-                    backgroundColor: '#1e293b',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
+                    borderRadius: '9px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
                     boxSizing: 'border-box',
                   }}
                 />
               </div>
             )}
 
-            {/* Bookmark List / Empty State */}
             {filteredBookmarks.length === 0 ? (
               <div
                 style={{
-                  border: '1px dashed #334155',
-                  borderRadius: '12px',
-                  padding: '48px 20px',
+                  backgroundColor: '#ffffff',
+                  border: '1px dashed #cbd5e1',
+                  borderRadius: '14px',
+                  padding: '44px 20px',
                   textAlign: 'center',
                   color: '#64748b',
                 }}
               >
-                <FolderOpen size={36} style={{ marginBottom: '10px', opacity: 0.7 }} />
-                <div style={{ fontSize: '15px', fontWeight: 500, color: '#94a3b8' }}>
-                  No bookmarks in {currentTrackMeta?.label} yet
-                </div>
-                <div style={{ fontSize: '13px', marginTop: '4px' }}>
-                  Add a link above to start saving resources for this track.
-                </div>
+                <FolderOpen size={34} style={{ marginBottom: '8px', opacity: 0.65 }} />
+                <div style={{ fontWeight: 600, color: '#334155' }}>No bookmarks in {currentTrackMeta?.label} yet</div>
               </div>
             ) : (
               <div style={{ display: 'grid', gap: '10px' }}>
@@ -957,63 +1318,31 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                   <div
                     key={item.id}
                     style={{
-                      backgroundColor: '#1e293b',
-                      border: '1px solid #334155',
-                      borderRadius: '10px',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '12px',
                       padding: '14px 16px',
                       display: 'flex',
-                      alignItems: 'flex-start',
                       justifyContent: 'space-between',
                       gap: '12px',
                     }}
                   >
-                    <div style={{ minWidth: 0, flex: 1 }}>
+                    <div>
                       <a
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{
-                          color: '#60a5fa',
-                          fontWeight: 600,
-                          fontSize: '15px',
-                          textDecoration: 'none',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                        }}
+                        style={{ color: currentTrackMeta?.accent || '#2563eb', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                       >
-                        <span style={{ wordBreak: 'break-word' }}>{item.title}</span>
+                        <span>{item.title}</span>
                         <ExternalLink size={14} />
                       </a>
-                      <div
-                        style={{
-                          color: '#64748b',
-                          fontSize: '12px',
-                          marginTop: '3px',
-                          wordBreak: 'break-all',
-                        }}
-                      >
-                        {item.url}
-                      </div>
-                      {item.note && (
-                        <div style={{ color: '#cbd5e1', fontSize: '13px', marginTop: '6px' }}>
-                          {item.note}
-                        </div>
-                      )}
+                      <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>{item.url}</div>
+                      {item.note && <div style={{ fontSize: '13px', color: '#334155', marginTop: '6px' }}>{item.note}</div>}
                     </div>
-
                     <button
-                      onClick={() => handleDeleteBookmark(item.id)}
-                      title="Delete bookmark"
-                      style={{
-                        background: 'transparent',
-                        border: '1px solid #334155',
-                        borderRadius: '6px',
-                        padding: '6px',
-                        color: '#94a3b8',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
+                      onClick={() => setBookmarks((prev) => prev.filter((b) => b.id !== item.id))}
+                      style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px', color: '#64748b', cursor: 'pointer' }}
                     >
                       <Trash2 size={15} />
                     </button>
