@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Play, Pause, RotateCcw, Cpu } from 'lucide-react';
 import { LATENCY_NUMBERS, type LatencyEntry } from '../data/sdHandbook';
+import { InfoButton } from './InfoButton';
 
 type NodeId =
   | 'dns'
@@ -394,7 +395,7 @@ export const LatencyEndToEndStudio: React.FC = () => {
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '12px', fontWeight: 700 }}>{n.name}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ fontSize: '12px', fontWeight: 700 }}>{n.name}</div><InfoButton title={n.name} subtitle={n.role} body={`${n.primerNote}\n\nWhat happens if you remove ${n.name}: ${n.removalConsequence}\n\nWhat happens when ${n.name} faults (${n.faultName}): ${n.faultConsequence}`} size={12} /></div>
                   <div style={{ fontSize: '10px', color: '#64748b' }}>{!isOn ? 'Removed' : isFault ? n.faultName : n.role}</div>
                 </div>
                 <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
@@ -458,8 +459,16 @@ export const LatencyEndToEndStudio: React.FC = () => {
             </button>
           ))}
         </div>
-        <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#faf8f5', fontSize: '13px' }}>
-          <strong>{selectedAnchor.operation} ({selectedAnchor.value}):</strong> {selectedAnchor.impact}
+        <div style={{ padding: '14px 16px', borderRadius: '12px', background: '#faf8f5', border: '1px solid #e2e8f0', display: 'grid', gap: '8px', fontSize: '13px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+            <strong>{selectedAnchor.operation} ({selectedAnchor.value}) · {selectedAnchor.tier}</strong>
+            <InfoButton
+              title={`${selectedAnchor.operation} (${selectedAnchor.value})`}
+              subtitle={selectedAnchor.tier}
+              body={`${selectedAnchor.impact}\n\n${selectedAnchor.deepDescription}\n\nKey Engineering Pointers:\n• ${selectedAnchor.pointers.join('\n• ')}`}
+            />
+          </div>
+          <p style={{ margin: 0, color: '#1e293b', lineHeight: 1.6 }}>{selectedAnchor.deepDescription}</p>
         </div>
       </section>
     </div>
