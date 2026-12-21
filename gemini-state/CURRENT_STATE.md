@@ -1,8 +1,7 @@
 # PrepZen Current State
 
-- **Active Mode:** Minimal Bookmarking App + Rest & Recharge Hub
+- **Active Mode:** Track Bookmarking App + SD Numbers + Behavioural Bank + Rest Hub
 - **Entry Point:** `src/main.tsx` mounts `<PrepZenV5 />`
-- **Active Tabs:** `DSA`, `HLD`, `Data Eng`, `LLD`, `Rest`
-- **Storage:** Client-side `localStorage` (`prepzen_bookmarks_v1`) — starts completely empty.
-- **Preserved Module:** `src/components/RestHub.tsx` (unchanged entertainment & recovery hub).
-- **Removed from UI:** Today, Tracker, Pomodoro, question catalog, DsaVisualizer, SystemPlayground, and per-question timers.
+- **Active Tabs:** `DSA`, `HLD`, `Data Eng`, `LLD`, `SD Numbers`, `Behavioural`, `Rest`
+- **Storage:** Client-side `localStorage` (`prepzen_bookmarks_v1`, `prepzen_behavioural_practiced_v1`)
+- **Preserved Module:** `src/components/RestHub.tsx`
