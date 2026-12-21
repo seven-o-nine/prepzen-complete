@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { RestHub } from './RestHub';
 import { DbArchitectureStudio } from './DbArchitectureStudio';
+import { ScaleCalculatorTab } from './ScaleCalculatorTab';
 import { LatencyEndToEndStudio } from './LatencyEndToEndStudio';
 import { BooksConceptsStudio } from './BooksConceptsStudio';
 import {
@@ -52,6 +53,7 @@ type TopSection = 'BOOKMARKS' | 'SYSTEM_LAB' | 'BOOKS_PAPERS' | 'BEHAVIOURAL' | 
 type SdSubTab =
   | 'LATENCY'
   | 'DB_LAB'
+  | 'SCALE_CALC'
   | 'PLAYBOOK'
   | 'DB_CHOOSER'
   | 'LIMITS'
@@ -116,6 +118,7 @@ const TRACKS: { id: TrackId; label: string; description: string; accent: string;
 const SD_SUBTABS: { id: SdSubTab; label: string; group: string; icon: LucideIcon }[] = [
   { id: 'LATENCY', label: 'Latency & Scale Map', group: 'Numbers', icon: Activity },
   { id: 'DB_LAB', label: 'DB & Swap Lab', group: 'Architecture', icon: Database },
+  { id: 'SCALE_CALC', label: 'Scale & Calc', group: 'Numbers', icon: Activity },
   { id: 'PLAYBOOK', label: 'What to Use When', group: 'Architecture', icon: Compass },
   { id: 'DB_CHOOSER', label: 'DB Chooser Matrix', group: 'Architecture', icon: Sliders },
   { id: 'LIMITS', label: 'Limits & Sizes', group: 'Numbers', icon: HardDrive },
@@ -518,6 +521,8 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
             {sdSubTab === 'LATENCY' && <LatencyEndToEndStudio />}
 
             {sdSubTab === 'DB_LAB' && <DbArchitectureStudio />}
+
+            {sdSubTab === 'SCALE_CALC' && <ScaleCalculatorTab />}
 
             {sdSubTab === 'PLAYBOOK' && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '14px' }}>

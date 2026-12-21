@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  Cpu,
-  Play,
-  Pause,
-  RotateCcw,
-  Power,
-  Wrench,
-  Layers,
-  CheckCircle2,
-  ShieldAlert,
-} from 'lucide-react';
+import { Play, Pause, RotateCcw, Cpu } from 'lucide-react';
 import { LATENCY_NUMBERS, type LatencyEntry } from '../data/sdHandbook';
 
 type NodeId =
@@ -19,8 +7,8 @@ type NodeId =
   | 'cdn'
   | 'lb'
   | 'app'
-  | 'cache'
   | 'bloom'
+  | 'cache'
   | 'queue'
   | 'db'
   | 'replica';
@@ -48,143 +36,25 @@ interface FlowEdge {
   to: NodeId;
   kind: 'REQ' | 'ASYNC' | 'REPL';
   label: string;
+  weight: number; // affects packet speed along this edge
 }
 
 const NODES: SystemNode[] = [
-  {
-    id: 'dns',
-    name: 'DNS & Client',
-    role: 'Edge resolution & TLS',
-    primerNote: 'Resolves domain to IP, opens TCP/TLS, and sends the initial request.',
-    x: 65,
-    y: 120,
-    baseMs: 14,
-    baseCapacityQps: 500000,
-    removable: false,
-    removalConsequence: 'Clients cannot reach the system.',
-    faultName: 'Cross-Region RTT / DNS Stall',
-    faultConsequence: 'Multi-region RTT adds ~150-250 ms and stalls connection setup.',
-  },
-  {
-    id: 'cdn',
-    name: 'CDN',
-    role: 'Geo-distributed cache',
-    primerNote: 'Serves static/cacheable payloads from POPs close to the user.',
-    x: 185,
-    y: 120,
-    baseMs: 4,
-    baseCapacityQps: 400000,
-    removable: true,
-    removalConsequence: 'All read traffic hits the Load Balancer & Origin; bandwidth & edge latency rise.',
-    faultName: 'Cache Poison / Origin Miss',
-    faultConsequence: 'High miss rate forces origin fetches on every request.',
-  },
-  {
-    id: 'lb',
-    name: 'Load Balancer',
-    role: 'L4/L7 traffic router',
-    primerNote: 'Distributes connections across healthy app nodes and runs health checks.',
-    x: 305,
-    y: 120,
-    baseMs: 2,
-    baseCapacityQps: 300000,
-    removable: true,
-    removalConsequence: 'No load spreading or health-check draining; traffic queues and drops sharply.',
-    faultName: 'Queue Backlog / Retry Storm',
-    faultConsequence: 'Requests wait in ingress queues (Little’s Law) and trigger timeouts.',
-  },
-  {
-    id: 'app',
-    name: 'App Servers',
-    role: 'Stateless compute pool',
-    primerNote: 'Executes business logic, auth, serialization, and downstream fan-out.',
-    x: 425,
-    y: 120,
-    baseMs: 8,
-    baseCapacityQps: 140000,
-    removable: false,
-    removalConsequence: 'API cannot serve requests.',
-    faultName: 'GC Pause / Thread Thrashing',
-    faultConsequence: 'Context switching & GC pauses stall active workers and inflate p99.',
-  },
-  {
-    id: 'bloom',
-    name: 'Bloom Filter',
-    role: 'Probabilistic guard',
-    primerNote: 'Rejects non-existent keys in O(1) memory before touching storage.',
-    x: 555,
-    y: 48,
-    baseMs: 0.5,
-    baseCapacityQps: 450000,
-    removable: true,
-    removalConsequence: 'Negative lookups hit DB/SSTables directly, wasting IOPS.',
-    faultName: 'False-Positive Saturation',
-    faultConsequence: 'Filter degrades and lets extra miss traffic reach storage.',
-  },
-  {
-    id: 'cache',
-    name: 'Redis Cache',
-    role: 'Distributed RAM store',
-    primerNote: 'Absorbs hot reads, rate-limit counters, and session state in memory.',
-    x: 555,
-    y: 192,
-    baseMs: 1.5,
-    baseCapacityQps: 260000,
-    removable: true,
-    removalConsequence: 'Cache hit rate drops to 0%; DB read QPS spikes and p99 degrades.',
-    faultName: 'Cache Stampede / Eviction',
-    faultConsequence: 'Expired hot keys trigger a thundering herd against the DB.',
-  },
-  {
-    id: 'queue',
-    name: 'Kafka Queue',
-    role: 'Async log & buffer',
-    primerNote: 'Decouples writes, absorbs bursts, and powers CDC/fan-out workers.',
-    x: 685,
-    y: 192,
-    baseMs: 5,
-    baseCapacityQps: 280000,
-    removable: true,
-    removalConsequence: 'Burst writes become synchronous; DB write contention rises.',
-    faultName: 'Hot Partition Lag',
-    faultConsequence: 'Skewed partition key stalls consumers and inflates backlog.',
-  },
-  {
-    id: 'db',
-    name: 'Primary DB',
-    role: 'Durable source of truth',
-    primerNote: 'Commits WAL/ACID writes and serves authoritative state.',
-    x: 805,
-    y: 120,
-    baseMs: 16,
-    baseCapacityQps: 50000,
-    removable: false,
-    removalConsequence: 'No durable storage layer.',
-    faultName: 'Deadlocks / Compaction Stall',
-    faultImpact: '',
-    faultConsequence: 'Row lock cycles & background compaction stall foreground queries.',
-  } as SystemNode,
-  {
-    id: 'replica',
-    name: 'Read Replicas',
-    role: 'Scaled read tier',
-    primerNote: 'Async/semi-sync copies that offload read queries from the primary.',
-    x: 915,
-    y: 120,
-    baseMs: 10,
-    baseCapacityQps: 100000,
-    removable: true,
-    removalConsequence: 'All reads return to Primary DB, competing with writes.',
-    faultName: 'Replication Lag',
-    faultConsequence: 'Stale reads and read-your-own-writes misses appear.',
-  },
+  { id: 'dns', name: 'DNS & Client', role: 'Edge resolution & TLS', primerNote: 'Resolves IP, opens TCP/TLS, sends requests.', x: 65, y: 120, baseMs: 14, baseCapacityQps: 500000, removable: false, removalConsequence: 'No client traffic.', faultName: 'Cross-Region RTT', faultConsequence: 'Multi-region RTT spikes connection time.' },
+  { id: 'cdn', name: 'CDN', role: 'Edge cache', primerNote: 'Caches static/edge reads near users.', x: 185, y: 120, baseMs: 4, baseCapacityQps: 400000, removable: true, removalConsequence: 'All reads hit LB/Origin; latency & egress jump.', faultName: 'Origin Miss', faultConsequence: 'Cache misses fall through to origin.' },
+  { id: 'lb', name: 'Load Balancer', role: 'Traffic router', primerNote: 'Balances load & health checks.', x: 305, y: 120, baseMs: 2, baseCapacityQps: 300000, removable: true, removalConsequence: 'No load spreading; queues & drops surge.', faultName: 'Queue Backlog', faultConsequence: 'Ingress queues back up (Little’s Law).' },
+  { id: 'app', name: 'App Servers', role: 'Compute pool', primerNote: 'Runs API logic & fan-out.', x: 425, y: 120, baseMs: 8, baseCapacityQps: 140000, removable: false, removalConsequence: 'API cannot process requests.', faultName: 'GC / Thrashing', faultConsequence: 'GC pauses & thread contention stall workers.' },
+  { id: 'bloom', name: 'Bloom Filter', role: 'Miss guard', primerNote: 'Skips non-existent keys before disk.', x: 555, y: 48, baseMs: 0.5, baseCapacityQps: 450000, removable: true, removalConsequence: 'Negative lookups hit DB directly.', faultName: 'FPR Drift', faultConsequence: 'Extra misses leak to storage.' },
+  { id: 'cache', name: 'Redis Cache', role: 'RAM KV cache', primerNote: 'Serves hot reads in sub-ms.', x: 555, y: 192, baseMs: 1.5, baseCapacityQps: 260000, removable: true, removalConsequence: 'Hit rate drops to 0%; DB read QPS spikes.', faultName: 'Stampede', faultConsequence: 'Expired keys trigger DB thundering herd.' },
+  { id: 'queue', name: 'Kafka Queue', role: 'Async buffer', primerNote: 'Absorbs write spikes & CDC.', x: 685, y: 192, baseMs: 5, baseCapacityQps: 280000, removable: true, removalConsequence: 'Writes become synchronous; DB lock pressure rises.', faultName: 'Partition Skew', faultConsequence: 'One hot partition stalls consumers.' },
+  { id: 'db', name: 'Primary DB', role: 'Source of truth', primerNote: 'Commits WAL/ACID writes.', x: 805, y: 120, baseMs: 16, baseCapacityQps: 50000, removable: false, removalConsequence: 'No durable writes.', faultName: 'Deadlocks / Stall', faultConsequence: 'Lock cycles & compaction freeze writes.' },
+  { id: 'replica', name: 'Read Replicas', role: 'Read tier', primerNote: 'Offloads reads from primary.', x: 915, y: 120, baseMs: 10, baseCapacityQps: 100000, removable: true, removalConsequence: 'Reads hit Primary DB directly.', faultName: 'Replication Lag', faultConsequence: 'Stale reads & RYW misses.' },
 ];
 
 const PRESET_CONFIGS: Record<
   Exclude<PrimerPresetId, 'CUSTOM'>,
   {
     label: string;
-    description: string;
     qps: number;
     readPct: number;
     enabled: Record<NodeId, boolean>;
@@ -192,24 +62,21 @@ const PRESET_CONFIGS: Record<
   }
 > = {
   NEWS_FEED: {
-    label: 'News Feed (Fan-Out)',
-    description: 'High read fan-out with CDN, Redis timeline cache, Kafka fan-out, and read replicas.',
+    label: 'News Feed',
     qps: 120000,
     readPct: 90,
     enabled: { dns: true, cdn: true, lb: true, app: true, bloom: true, cache: true, queue: true, db: true, replica: true },
     faults: { dns: false, cdn: false, lb: false, app: false, bloom: false, cache: false, queue: false, db: false, replica: false },
   },
   URL_SHORTENER: {
-    label: 'URL Shortener (Read-Heavy KV)',
-    description: 'Heavy 301/302 redirects backed by Bloom filter + Redis cache + sharded DB.',
+    label: 'URL Shortener',
     qps: 85000,
     readPct: 95,
     enabled: { dns: true, cdn: true, lb: true, app: true, bloom: true, cache: true, queue: false, db: true, replica: true },
     faults: { dns: false, cdn: false, lb: false, app: false, bloom: false, cache: false, queue: false, db: false, replica: false },
   },
   RATE_LIMITER: {
-    label: 'Distributed Rate Limiter',
-    description: 'Low-latency token-bucket counters in Redis with async audit queue.',
+    label: 'Rate Limiter',
     qps: 160000,
     readPct: 60,
     enabled: { dns: true, cdn: false, lb: true, app: true, bloom: false, cache: true, queue: true, db: true, replica: false },
@@ -233,26 +100,6 @@ function edgePath(a: SystemNode, b: SystemNode): string {
   return `M ${a.x} ${a.y} Q ${midX} ${midY} ${b.x} ${b.y}`;
 }
 
-function explainAnchorSimply(entry: LatencyEntry): { simple: string; watchOut: string } {
-  const k = entry.operation.toLowerCase();
-  if (k.includes('l1')) return { simple: 'Smallest, fastest CPU scratchpad inside a single core.', watchOut: 'False sharing between threads on adjacent variables.' };
-  if (k.includes('branch')) return { simple: 'CPU guessed an if/else branch wrong and flushed the pipeline.', watchOut: 'Unpredictable conditionals inside tight loops.' };
-  if (k.includes('l2')) return { simple: 'Core-adjacent cache; still orders of magnitude faster than RAM.', watchOut: 'Pointer chasing that breaks spatial locality.' };
-  if (k.includes('mutex')) return { simple: 'Acquiring a lock when no other thread is waiting.', watchOut: 'Lock contention turning ns waits into ms queues.' };
-  if (k.includes('ram') && !k.includes('1 mb')) return { simple: 'Main memory lookup; fast, but subject to GC pauses.', watchOut: 'Heap pressure & NUMA remote memory access.' };
-  if (k.includes('1 mb') && k.includes('ram')) return { simple: 'Sequential memory bandwidth scan.', watchOut: 'Uncached random copies.' };
-  if (k.includes('rpc')) return { simple: 'One network round trip inside the same data center.', watchOut: 'Chained serial calls multiplying tail latency.' };
-  if (k.includes('nvme')) return { simple: 'Random read on modern flash storage.', watchOut: 'Queue depth saturation & IOPS throttling.' };
-  if (k.includes('1 mb') && k.includes('ssd')) return { simple: 'Sequential flash read (logs/segments).', watchOut: 'Small-file fragmentation.' };
-  if (k.includes('snappy')) return { simple: 'Fast compression trade-off for wire/disk bandwidth.', watchOut: 'Heavy codecs on sync hot paths.' };
-  if (k.includes('hdd')) return { simple: 'Mechanical seek on spinning disk.', watchOut: 'Random writes on HDDs.' };
-  if (k.includes('cross-continent')) return { simple: 'Fiber speed-of-light round trip across regions.', watchOut: 'Blocking user writes on global quorum.' };
-  if (k.includes('seconds')) return { simple: '86,400 s/day baseline for QPS math.', watchOut: 'Using average QPS instead of peak.' };
-  if (k.includes('gbps')) return { simple: 'Practical wire ceiling after headers, TLS & retries.', watchOut: 'Confusing Gbps with GB/s.' };
-  if (k.includes("little's")) return { simple: 'Concurrency = QPS × Latency.', watchOut: 'Unbounded queues during slowdowns.' };
-  return { simple: 'Compact bit-array skipping non-existent keys.', watchOut: 'Sizing errors causing false-positive spikes.' };
-}
-
 export const LatencyEndToEndStudio: React.FC = () => {
   const [preset, setPreset] = useState<PrimerPresetId>('NEWS_FEED');
   const [enabled, setEnabled] = useState<Record<NodeId, boolean>>(PRESET_CONFIGS.NEWS_FEED.enabled);
@@ -262,8 +109,15 @@ export const LatencyEndToEndStudio: React.FC = () => {
   const [readPct, setReadPct] = useState<number>(90);
   const [capacityScale, setCapacityScale] = useState<number>(1.0);
   const [running, setRunning] = useState<boolean>(true);
-  const [progress, setProgress] = useState<number>(0);
+  const [clock, setClock] = useState<number>(0);
   const [selectedAnchor, setSelectedAnchor] = useState<LatencyEntry>(LATENCY_NUMBERS[14]);
+
+  // Real QPS-driven packet velocity (increases visibly with QPS, slows on faults)
+  const packetSpeed = useMemo(() => {
+    const qpsFactor = 0.25 + (qps / 300000) * 1.45;
+    const faultPenalty = (faults.db ? 0.45 : 1) * (faults.app ? 0.55 : 1) * (faults.lb ? 0.65 : 1);
+    return Math.max(0.12, qpsFactor * faultPenalty);
+  }, [qps, faults]);
 
   useEffect(() => {
     if (!running) return;
@@ -272,13 +126,12 @@ export const LatencyEndToEndStudio: React.FC = () => {
     const tick = (now: number) => {
       const dt = (now - last) / 1000;
       last = now;
-      const speed = faults.db || faults.app ? 0.14 : 0.34;
-      setProgress((p) => (p + dt * speed) % 1);
+      setClock((c) => c + dt * packetSpeed);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [running, faults.db, faults.app]);
+  }, [running, packetSpeed]);
 
   const applyPreset = (id: Exclude<PrimerPresetId, 'CUSTOM'>) => {
     const cfg = PRESET_CONFIGS[id];
@@ -289,30 +142,30 @@ export const LatencyEndToEndStudio: React.FC = () => {
     setReadPct(cfg.readPct);
   };
 
-  // Dynamic routing edges based on WHICH nodes are currently enabled
   const activeEdges = useMemo<FlowEdge[]>(() => {
     const edges: FlowEdge[] = [];
-    const firstEdgeTarget: NodeId = enabled.cdn ? 'cdn' : enabled.lb ? 'lb' : 'app';
-    edges.push({ id: 'e-dns', from: 'dns', to: firstEdgeTarget, kind: 'REQ', label: 'TLS/Req' });
+    const firstTarget: NodeId = enabled.cdn ? 'cdn' : enabled.lb ? 'lb' : 'app';
+    edges.push({ id: 'e-dns', from: 'dns', to: firstTarget, kind: 'REQ', label: 'TLS/Req', weight: 1.0 });
 
     if (enabled.cdn) {
-      edges.push({ id: 'e-cdn', from: 'cdn', to: enabled.lb ? 'lb' : 'app', kind: 'REQ', label: 'Origin Miss' });
+      edges.push({ id: 'e-cdn', from: 'cdn', to: enabled.lb ? 'lb' : 'app', kind: 'REQ', label: 'Miss', weight: 0.9 });
     }
     if (enabled.lb) {
-      edges.push({ id: 'e-lb', from: 'lb', to: 'app', kind: 'REQ', label: 'Route' });
+      edges.push({ id: 'e-lb', from: 'lb', to: 'app', kind: 'REQ', label: 'Route', weight: 1.15 });
     }
     if (enabled.bloom) {
-      edges.push({ id: 'e-bloom', from: 'app', to: 'bloom', kind: 'REQ', label: 'Exists?' });
-      edges.push({ id: 'e-bloom-db', from: 'bloom', to: 'db', kind: 'REQ', label: 'Pass' });
+      edges.push({ id: 'e-bloom', from: 'app', to: 'bloom', kind: 'REQ', label: 'Check', weight: 1.3 });
+      edges.push({ id: 'e-bloom-db', from: 'bloom', to: 'db', kind: 'REQ', label: 'Pass', weight: 0.85 });
     }
     if (enabled.cache) {
-      edges.push({ id: 'e-cache', from: 'app', to: 'cache', kind: 'REQ', label: 'Cache GET' });
+      edges.push({ id: 'e-cache', from: 'app', to: 'cache', kind: 'REQ', label: 'GET', weight: 1.25 });
       edges.push({
         id: 'e-cache-next',
         from: 'cache',
         to: enabled.queue ? 'queue' : 'db',
         kind: 'ASYNC',
-        label: enabled.queue ? 'Stream' : 'Fallback',
+        label: enabled.queue ? 'Log' : 'Direct',
+        weight: 0.8,
       });
     } else {
       edges.push({
@@ -320,14 +173,15 @@ export const LatencyEndToEndStudio: React.FC = () => {
         from: 'app',
         to: enabled.queue ? 'queue' : 'db',
         kind: 'REQ',
-        label: 'Direct (No Cache)',
+        label: 'Rerouted Direct',
+        weight: 0.65,
       });
     }
     if (enabled.queue) {
-      edges.push({ id: 'e-queue-db', from: 'queue', to: 'db', kind: 'ASYNC', label: 'Consume' });
+      edges.push({ id: 'e-queue-db', from: 'queue', to: 'db', kind: 'ASYNC', label: 'Consume', weight: 0.75 });
     }
     if (enabled.replica) {
-      edges.push({ id: 'e-repl', from: 'db', to: 'replica', kind: 'REPL', label: 'WAL/Log' });
+      edges.push({ id: 'e-repl', from: 'db', to: 'replica', kind: 'REPL', label: 'WAL', weight: 0.95 });
     }
     return edges;
   }, [enabled]);
@@ -337,38 +191,26 @@ export const LatencyEndToEndStudio: React.FC = () => {
     const writeQps = qps - readQps;
     const cdnHit = enabled.cdn && !faults.cdn ? 0.55 : 0;
     const cacheHit = enabled.cache && !faults.cache ? 0.82 : 0;
-    const originReadQps = readQps * (1 - cdnHit);
-    const dbReadQps = originReadQps * (1 - cacheHit);
+    const dbReadQps = readQps * (1 - cdnHit) * (1 - cacheHit);
     const replicaShare = enabled.replica && !faults.replica ? 0.7 : 0;
-    const primaryReadQps = dbReadQps * (1 - replicaShare);
-    const totalDbQps = primaryReadQps + writeQps;
-
+    const totalDbQps = dbReadQps * (1 - replicaShare) + writeQps;
     const dbCap = NODES.find((n) => n.id === 'db')!.baseCapacityQps * capacityScale;
-    const loadRatio = totalDbQps / dbCap;
-    const dropPct = Math.max(0, Math.min(95, Math.round((loadRatio - 1) * 85 + (faults.db ? 25 : 0) + (!enabled.lb ? 20 : 0))));
-
+    const loadPct = Math.round((totalDbQps / dbCap) * 100);
+    const dropPct = Math.max(0, Math.min(95, Math.round((loadPct / 100 - 1) * 85 + (faults.db ? 25 : 0) + (!enabled.lb ? 20 : 0))));
     const p99Ms = Math.round(
       (enabled.dns ? 14 * (faults.dns ? 5 : 1) : 0) +
         (enabled.cdn ? 4 * (faults.cdn ? 3 : 1) : 24) +
         (enabled.lb ? 2 * (faults.lb ? 4 : 1) : 18) +
         8 * (faults.app ? 3.5 : 1) +
         (enabled.cache ? 1.5 * (faults.cache ? 6 : 1) : 26) +
-        16 * (faults.db ? 3.2 : 1) * (loadRatio > 1 ? 1.8 : 1)
+        16 * (faults.db ? 3.2 : 1) * (loadPct > 100 ? 1.8 : 1)
     );
-
-    return {
-      dbReadQps: Math.round(dbReadQps),
-      writeQps: Math.round(writeQps),
-      totalDbQps: Math.round(totalDbQps),
-      loadPct: Math.round(loadRatio * 100),
-      dropPct,
-      p99Ms,
-    };
+    return { totalDbQps: Math.round(totalDbQps), loadPct, dropPct, p99Ms };
   }, [qps, readPct, capacityScale, enabled, faults]);
 
   const selectedNode = NODES.find((n) => n.id === selectedId) || NODES[0];
   const nodeMap = useMemo(() => Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<NodeId, SystemNode>, []);
-  const anchorTip = explainAnchorSimply(selectedAnchor);
+  const packetCountPerEdge = qps > 180000 ? 3 : qps > 90000 ? 2 : 1;
 
   return (
     <div style={{ display: 'grid', gap: '20px' }}>
@@ -376,10 +218,10 @@ export const LatencyEndToEndStudio: React.FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase' }}>
-              System Design Primer · Dynamic Topology & Fault Simulator
+              System Design Primer · Rerouting Packet Lab
             </div>
             <h2 style={{ margin: '2px 0', fontSize: '20px' }}>
-              Remove Components, Inject Faults & Watch Packets Reroute Live
+              Live Packet Speed ({packetSpeed.toFixed(2)}x) · {activeEdges.length} Active Routes
             </h2>
           </div>
 
@@ -402,47 +244,41 @@ export const LatencyEndToEndStudio: React.FC = () => {
                 {PRESET_CONFIGS[pid].label}
               </button>
             ))}
-            <button
-              onClick={() => setRunning((r) => !r)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', cursor: 'pointer' }}
-            >
+            <button onClick={() => setRunning((r) => !r)} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', cursor: 'pointer' }}>
               {running ? <Pause size={13} /> : <Play size={13} />}
               <span>{running ? 'Pause' : 'Run'}</span>
             </button>
-            <button
-              onClick={() => applyPreset('NEWS_FEED')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', cursor: 'pointer' }}
-            >
+            <button onClick={() => applyPreset('NEWS_FEED')} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', cursor: 'pointer' }}>
               <RotateCcw size={13} />
               <span>Reset</span>
             </button>
           </div>
         </div>
 
-        {/* Live Telemetry Bar */}
+        {/* Telemetry */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
           <div style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Est. p99 Latency</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>p99 Latency</div>
             <strong style={{ fontSize: '18px', color: metrics.p99Ms > 120 ? '#b91c1c' : '#0f766e' }}>{metrics.p99Ms} ms</strong>
           </div>
           <div style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>DB Load / Capacity</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>DB Load</div>
             <strong style={{ fontSize: '18px', color: metrics.loadPct > 100 ? '#b91c1c' : '#0f172a' }}>{metrics.loadPct}%</strong>
           </div>
           <div style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Dropped / Timed Out</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>Drop Rate</div>
             <strong style={{ fontSize: '18px', color: metrics.dropPct > 0 ? '#dc2626' : '#15803d' }}>{metrics.dropPct}%</strong>
           </div>
           <div style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Active Routes</div>
-            <strong style={{ fontSize: '18px', color: '#4f46e5' }}>{activeEdges.length} edges</strong>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>Packets / Edge</div>
+            <strong style={{ fontSize: '18px', color: '#4f46e5' }}>{packetCountPerEdge}x</strong>
           </div>
         </div>
 
-        {/* Workload Sliders */}
+        {/* Sliders */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
           <label style={{ fontSize: '12px' }}>
-            Traffic QPS: <strong>{qps.toLocaleString()}</strong>
+            Traffic QPS: <strong>{qps.toLocaleString()}</strong> (speeds up packets)
             <input type="range" min={10000} max={300000} step={5000} value={qps} onChange={(e) => { setPreset('CUSTOM'); setQps(Number(e.target.value)); }} style={{ width: '100%' }} />
           </label>
           <label style={{ fontSize: '12px' }}>
@@ -455,14 +291,13 @@ export const LatencyEndToEndStudio: React.FC = () => {
           </label>
         </div>
 
-        {/* Dynamic Rerouted SVG Canvas */}
+        {/* Rerouted SVG */}
         <div style={{ width: '100%', overflowX: 'auto', background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '8px' }}>
           <svg viewBox="0 0 980 245" style={{ width: '100%', minWidth: '760px', height: 'auto', display: 'block' }}>
             {activeEdges.map((edge) => {
               const a = nodeMap[edge.from];
               const b = nodeMap[edge.to];
               const isFaultEdge = faults[edge.from] || faults[edge.to];
-              const pt = pointAlongEdge(a, b, progress);
               return (
                 <g key={edge.id}>
                   <path
@@ -472,7 +307,19 @@ export const LatencyEndToEndStudio: React.FC = () => {
                     strokeWidth={edge.kind === 'REQ' ? 2.4 : 1.8}
                     strokeDasharray={edge.kind === 'REQ' ? undefined : '5 4'}
                   />
-                  <circle cx={pt.x} cy={pt.y} r="5.5" fill={isFaultEdge ? '#dc2626' : edge.kind === 'REPL' ? '#f59e0b' : '#2563eb'} />
+                  {Array.from({ length: packetCountPerEdge }).map((_, k) => {
+                    const t = (clock * edge.weight + k / packetCountPerEdge) % 1;
+                    const pt = pointAlongEdge(a, b, t);
+                    return (
+                      <circle
+                        key={`${edge.id}-${k}`}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="5.2"
+                        fill={isFaultEdge ? '#dc2626' : edge.kind === 'REPL' ? '#f59e0b' : '#2563eb'}
+                      />
+                    );
+                  })}
                 </g>
               );
             })}
@@ -506,7 +353,7 @@ export const LatencyEndToEndStudio: React.FC = () => {
           </svg>
         </div>
 
-        {/* Direct Per-Component Fault & Remove Matrix (Immediate Click Control) */}
+        {/* Per-Node Rm / Fault Matrix */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '8px' }}>
           {NODES.map((n) => {
             const isOn = enabled[n.id];
@@ -528,7 +375,7 @@ export const LatencyEndToEndStudio: React.FC = () => {
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{n.name}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700 }}>{n.name}</div>
                   <div style={{ fontSize: '10px', color: '#64748b' }}>{!isOn ? 'Removed' : isFault ? n.faultName : n.role}</div>
                 </div>
                 <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
@@ -539,7 +386,6 @@ export const LatencyEndToEndStudio: React.FC = () => {
                         setPreset('CUSTOM');
                         setEnabled((prev) => ({ ...prev, [n.id]: !prev[n.id] }));
                       }}
-                      title={isOn ? 'Remove component' : 'Restore component'}
                       style={{ padding: '4px 7px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '10px', fontWeight: 700, cursor: 'pointer', color: isOn ? '#334155' : '#b91c1c' }}
                     >
                       {isOn ? 'Rm' : 'Add'}
@@ -551,7 +397,6 @@ export const LatencyEndToEndStudio: React.FC = () => {
                       setPreset('CUSTOM');
                       setFaults((prev) => ({ ...prev, [n.id]: !prev[n.id] }));
                     }}
-                    title="Toggle fault"
                     style={{ padding: '4px 7px', borderRadius: '6px', border: '1px solid #fca5a5', background: isFault ? '#dc2626' : '#fff', fontSize: '10px', fontWeight: 700, cursor: 'pointer', color: isFault ? '#fff' : '#b91c1c' }}
                   >
                     {isFault ? 'Fix' : 'Fault'}
@@ -562,7 +407,6 @@ export const LatencyEndToEndStudio: React.FC = () => {
           })}
         </div>
 
-        {/* Selected Node Impact Summary */}
         <div style={{ padding: '14px 16px', borderRadius: '12px', background: '#f0fdfa', border: '1px solid #99f6e4', display: 'grid', gap: '5px', fontSize: '13px' }}>
           <div><strong>{selectedNode.name}:</strong> {selectedNode.primerNote}</div>
           <div style={{ color: '#b91c1c' }}><strong>If removed:</strong> {selectedNode.removalConsequence}</div>
@@ -570,11 +414,10 @@ export const LatencyEndToEndStudio: React.FC = () => {
         </div>
       </section>
 
-      {/* Plain-English Anchor Inspector */}
-      <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '12px' }}>
+      <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
           <Cpu size={17} color="#4f46e5" />
-          <span>Latency & Capacity Anchors (Plain English)</span>
+          <span>Quick Anchor Check</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {LATENCY_NUMBERS.map((entry) => (
@@ -596,10 +439,8 @@ export const LatencyEndToEndStudio: React.FC = () => {
             </button>
           ))}
         </div>
-        <div style={{ padding: '14px 16px', borderRadius: '12px', background: '#faf8f5', border: '1px solid #e2e8f0', display: 'grid', gap: '5px', fontSize: '13px' }}>
-          <div><strong>{selectedAnchor.operation}</strong> — <span style={{ color: '#0f766e', fontWeight: 700 }}>{selectedAnchor.value}</span></div>
-          <div><strong>Meaning:</strong> {anchorTip.simple}</div>
-          <div style={{ color: '#b45309' }}><strong>Watch out:</strong> {anchorTip.watchOut}</div>
+        <div style={{ padding: '12px 14px', borderRadius: '10px', background: '#faf8f5', fontSize: '13px' }}>
+          <strong>{selectedAnchor.operation} ({selectedAnchor.value}):</strong> {selectedAnchor.impact}
         </div>
       </section>
     </div>
