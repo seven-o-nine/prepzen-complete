@@ -19,16 +19,18 @@ type BookId = 'DDIA' | 'DBI';
 type ConceptPage = 'SUMMARY' | 'DIAGRAM' | 'PITFALLS' | 'INTERACTIVE' | 'GEMINI';
 
 function buildGeminiPrompt(bookTitle: string, chapter: BookChapter, concept: BookConcept): string {
-  return `You are a Staff Distributed Systems Engineer mentoring me for an L5/E5 interview.
-Book: ${bookTitle}
-Chapter ${chapter.number}: ${chapter.title}
-Concept: ${concept.title}
-
-Please give me:
-1. A crystal-clear first-principles explanation in plain English.
-2. How this concept shows up in real production systems (Kafka, Postgres, RocksDB, Cassandra, Iceberg, Spanner).
-3. Top 3 pitfalls or subtle edge cases interviewers probe on this topic.
-4. One concrete back-of-the-envelope calculation or failure scenario, and ask me to solve it step-by-step.`;
+  return [
+    'You are a Staff Distributed Systems Engineer mentoring me for an L5/E5 interview.',
+    `Book: ${bookTitle}`,
+    `Chapter ${chapter.number}: ${chapter.title}`,
+    `Concept: ${concept.title}`,
+    '',
+    'Please give me:',
+    '1. A crystal-clear first-principles explanation in plain English.',
+    '2. How this concept shows up in real production systems (Kafka, Postgres, RocksDB, Cassandra, Iceberg, Spanner).',
+    '3. Top 3 pitfalls or subtle edge cases interviewers probe on this topic.',
+    '4. One concrete back-of-the-envelope calculation or failure scenario, and ask me to solve it step-by-step.',
+  ].join('\n');
 }
 
 export const BooksConceptsStudio: React.FC = () => {
@@ -95,7 +97,6 @@ export const BooksConceptsStudio: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: '18px' }}>
-      {/* Header & Book Switcher */}
       <div
         style={{
           display: 'flex',
@@ -132,7 +133,7 @@ export const BooksConceptsStudio: React.FC = () => {
             }}
           >
             <BookOpen size={14} />
-            <span>DDIA (11 Chapters)</span>
+            <span>DDIA (Ch 1–11)</span>
           </button>
           <button
             onClick={() => handleSwitchBook('DBI')}
@@ -156,7 +157,6 @@ export const BooksConceptsStudio: React.FC = () => {
         </div>
       </div>
 
-      {/* Search */}
       <div style={{ position: 'relative', maxWidth: '420px' }}>
         <Search
           size={15}
@@ -180,7 +180,6 @@ export const BooksConceptsStudio: React.FC = () => {
         />
       </div>
 
-      {/* Main Split Layout */}
       <div
         style={{
           display: 'grid',
@@ -189,7 +188,6 @@ export const BooksConceptsStudio: React.FC = () => {
           alignItems: 'start',
         }}
       >
-        {/* Left Sidebar: Chapters */}
         <aside
           style={{
             backgroundColor: '#ffffff',
@@ -229,9 +227,7 @@ export const BooksConceptsStudio: React.FC = () => {
           })}
         </aside>
 
-        {/* Right Panel: Chapter Mind Map + Multi-Page Concept View */}
         <div style={{ display: 'grid', gap: '16px' }}>
-          {/* Chapter Banner & Concept Pills */}
           <section
             style={{
               backgroundColor: '#ffffff',
@@ -277,7 +273,6 @@ export const BooksConceptsStudio: React.FC = () => {
             </div>
           </section>
 
-          {/* Multi-Page Concept Card */}
           <section
             style={{
               backgroundColor: '#ffffff',
