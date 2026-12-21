@@ -1,5 +1,4 @@
 # PrepZen Current State
 
-- **New Component:** `src/components/LatencyEndToEndStudio.tsx` wired into `System Design Lab -> Latency & Scale Map`.
-- **Includes:** End-to-end OUTSIDE vs INSIDE interactive pipeline simulator (cross-region RTT, cache misses, lock/thrashing/deadlocks, compaction stalls, retry storms, RPC fan-out), particular latency inspector, and glossary of unfamiliar latency phenomena.
+- **Status:** Fixed `TS2741` missing `whatIsUsed` on `locks-thrash` and `storage-repl` in `src/components/LatencyEndToEndStudio.tsx`.
 - **Preserved Module:** `src/components/RestHub.tsx`

@@ -3,22 +3,25 @@ import {
   Activity,
   AlertTriangle,
   Cpu,
-  Database,
   Globe,
   HardDrive,
   Lock,
-  Layers,
   Zap,
-  CheckCircle2,
+  Play,
+  Pause,
+  RotateCcw,
 } from 'lucide-react';
 import { LATENCY_NUMBERS, type LatencyEntry } from '../data/sdHandbook';
 
 interface PipelineStage {
   id: string;
   zone: 'OUTSIDE' | 'INSIDE';
+  shortLabel: string;
   label: string;
   baseMs: number;
+  x: number;
   summary: string;
+  whatIsUsed: string;
   whenItHappens: string;
   howItAffects: string;
   amplifiers: string[];
@@ -27,117 +30,136 @@ interface PipelineStage {
 
 const STAGES: PipelineStage[] = [
   {
-    id: 'dns-tls',
+    id: 'client-dns',
     zone: 'OUTSIDE',
-    label: '1. DNS + TCP + TLS Handshake',
+    shortLabel: 'Client & DNS',
+    label: '1. Client, DNS, TCP & TLS Handshake',
     baseMs: 18,
-    summary: 'Resolving hostname, 3-way TCP setup, and TLS negotiation before any HTTP payload moves.',
-    whenItHappens: 'Cold connections, new mobile/edge sessions, expired keep-alive pools, or cache-miss DNS.',
-    howItAffects: 'Adds 1–3 RTTs on first request; cross-region TLS spikes p99 on unpooled clients.',
-    amplifiers: ['Connection churn', 'Short keep-alive TTL', 'Cross-continent routing'],
-    mitigations: ['HTTP/2 or HTTP/3 connection pooling', 'TLS session resumption', 'Anycast edge / CDN'],
+    x: 65,
+    summary: 'Browser/app resolves DNS, opens TCP (3-way handshake), and negotiates TLS before sending HTTP/gRPC frames.',
+    whatIsUsed: 'Stub resolver, Anycast DNS, TCP sockets, TLS 1.3 ALPN, connection pools.',
+    whenItHappens: 'Cold starts, expired keep-alive sockets, mobile network switches, or uncached DNS TTLs.',
+    howItAffects: 'Adds 1–3 round trips before a single byte of business payload arrives; cross-region RTT multiplies it.',
+    amplifiers: ['Short keep-alive TTL', 'Packet loss / retransmits', 'Cross-continent routing'],
+    mitigations: ['HTTP/2 & HTTP/3 pooling', 'TLS session resumption', 'Edge Anycast termination'],
   },
   {
-    id: 'edge-queue',
+    id: 'edge-lb',
     zone: 'OUTSIDE',
-    label: '2. Edge / LB Queueing & Retry Storm',
+    shortLabel: 'Edge & LB',
+    label: '2. Edge Proxy, Load Balancer & Retry Queue',
     baseMs: 6,
-    summary: 'Time spent waiting in load balancer, ingress, or API gateway queues before a worker picks up the request.',
+    x: 205,
+    summary: 'Requests enter ingress/LB queues, pass WAF/rate limiters, and wait for an available worker slot.',
+    whatIsUsed: 'Envoy/Nginx, token-bucket limiters, ingress backlog queues, retry budgets.',
     whenItHappens: 'Traffic bursts, autoscaler lag, head-of-line blocking, or client retry storms.',
-    howItAffects: 'Turns a 10ms backend hiccup into a multi-second tail spike (Little’s Law: L = λ × W).',
-    amplifiers: ['Unbounded retries without jitter', 'Missing deadlines', 'Thundering herd'],
-    mitigations: ['Token-bucket rate limits', 'Exponential backoff + jitter', 'Request coalescing'],
+    howItAffects: 'By Little’s Law (L = λ × W), queueing turns tiny backend slowdowns into multi-second p99 spikes.',
+    amplifiers: ['Un-jittered retries', 'Missing request deadlines', 'Thundering herd'],
+    mitigations: ['Exponential backoff + jitter', 'Deadline propagation', 'Load shedding'],
   },
   {
-    id: 'auth-net',
+    id: 'rpc-fanout',
     zone: 'INSIDE',
-    label: '3. Service Mesh / RPC Fan-Out',
+    shortLabel: 'RPC Mesh',
+    label: '3. Service Mesh, Auth & RPC Fan-Out',
     baseMs: 4,
-    summary: 'Serialization, auth checks, and serial/parallel RPC hops across internal microservices.',
-    whenItHappens: 'Chained synchronous calls or N+1 fan-out where one slow replica stalls the whole call.',
-    howItAffects: 'Tail at scale: p99 of 10 parallel calls is much worse than a single call.',
-    amplifiers: ['Chatty RPCs', 'JSON over verbose headers', 'No hedged requests'],
-    mitigations: ['Propagate deadlines', 'Batch/pipeline calls', 'Protobuf/gRPC + hedged reads'],
+    x: 345,
+    summary: 'Serialization (Protobuf/JSON), auth checks, and parallel/serial RPC calls to downstream services.',
+    whatIsUsed: 'gRPC/HTTP2 frames, JWT/mTLS checks, thread/event-loop executors, hedged requests.',
+    whenItHappens: 'Chained sync calls, N+1 queries, or scatter-gather reads waiting on the slowest replica.',
+    howItAffects: 'Tail amplification: p99 across N parallel calls is much worse than a single call.',
+    amplifiers: ['Chatty sync hops', 'Bloated payloads', 'No hedged reads'],
+    mitigations: ['Parallel fan-out + caps', 'Compact binary codecs', 'Hedged requests on reads'],
   },
   {
-    id: 'cache-l1-l2',
+    id: 'cache-gc',
     zone: 'INSIDE',
-    label: '4. L1/L2 Cache & Hot-Key Contention',
+    shortLabel: 'Cache & GC',
+    label: '4. L1/L2 Cache, Hot Keys & GC Pauses',
     baseMs: 1.5,
-    summary: 'In-process/Redis lookup latency plus CPU cache misses, false sharing, and GC pauses.',
-    whenItHappens: 'Cold cache after failover, hot-key shard pinning, JVM stop-the-world GC, or large object deserialization.',
-    howItAffects: 'A cold cache converts sub-ms reads into direct DB load; GC pauses freeze request threads.',
-    amplifiers: ['Synchronized TTL expiry', 'Un-salted celebrity keys', 'Heap bloat'],
-    mitigations: ['TTL jitter + singleflight', 'Local L1 ring buffer', 'Off-heap / G1-ZGC tuning'],
+    x: 485,
+    summary: 'In-process/Redis lookups, CPU cache-line hits/misses, and runtime garbage collection pauses.',
+    whatIsUsed: 'Caffeine/local L1, Redis Cluster, CPU L1/L2/L3 caches, G1/ZGC.',
+    whenItHappens: 'Cold cache after failover, synchronized TTL expiry, hot-key shard pinning, or heap allocation pressure.',
+    howItAffects: 'Cache misses slam the DB; stop-the-world GC freezes every request thread on that JVM node.',
+    amplifiers: ['Zero TTL jitter', 'Un-salted celebrity keys', 'Object churn'],
+    mitigations: ['TTL jitter + singleflight', 'Key salting + L1 ring', 'Off-heap / ZGC tuning'],
   },
   {
-    id: 'lock-thrash',
+    id: 'locks-thrash',
     zone: 'INSIDE',
-    label: '5. Lock Contention, Deadlocks & Thrashing',
+    shortLabel: 'Locks & Thrash',
+    label: '5. Mutexes, Row Locks, Deadlocks & Thrashing',
     baseMs: 12,
-    summary: 'Waiting on mutexes, row/gap locks, connection pools, or OS/JVM memory thrashing.',
-    whenItHappens: 'Long transactions holding locks, oversized thread pools causing context switches, or swap/page thrashing.',
-    howItAffects: 'Causes lock queues, deadlock aborts/retries, and non-linear p99 collapse.',
-    amplifiers: ['Network I/O inside DB tx', 'Pool > cores*2', 'Working set > RAM'],
-    mitigations: ['Short transactions + lock_timeout', 'Sharded/striped locks', 'PgBouncer + memory caps'],
+    x: 625,
+    summary: 'Contention on CAS/mutexes, DB row/gap locks, pool exhaustion, and OS/JVM page thrashing.',
+    whatIsUsed: 'ReentrantLock/CAS, row/gap locks, HikariCP/PgBouncer pools, OS virtual memory & page tables.',
+    whenItHappens: 'Long DB transactions, lock-order inversions (deadlocks), pools > cores*2, or working set > RAM.',
+    howItAffects: 'Causes lock queues, aborts/retries, context-switch storms, and non-linear p99 collapse.',
+    amplifiers: ['I/O inside transactions', 'Oversized pools', 'Swap / page faults'],
+    mitigations: ['Short tx + lock_timeout', 'Consistent lock ordering', 'PgBouncer + memory caps'],
   },
   {
-    id: 'storage-io',
+    id: 'storage-repl',
     zone: 'INSIDE',
-    label: '6. Storage Engine, WAL, Compaction & Replication',
+    shortLabel: 'DB & WAL',
+    label: '6. Storage Engine, WAL, Compaction & Quorum',
     baseMs: 16,
-    summary: 'Page cache misses, NVMe/HDD seeks, fsync/WAL commits, LSM compaction stalls, and quorum/replica lag.',
-    whenItHappens: 'Write amplification, tombstone storms, autovacuum/checkpoint I/O, or cross-AZ/region quorum waits.',
-    howItAffects: 'Caps write throughput and creates severe p99.9 outliers when background merges contend with foreground reads.',
-    amplifiers: ['Un-indexed scans', 'Missing Bloom filters', 'Sync cross-region writes'],
-    mitigations: ['Composite/covering indexes', 'Async compaction + TTLs', 'Local quorum + async read lag UX'],
+    x: 765,
+    summary: 'Buffer-pool misses, NVMe/HDD seeks, WAL fsync commits, LSM compaction stalls, and replica/quorum acks.',
+    whatIsUsed: 'Buffer pools, WAL/commit logs, SSTables/compaction workers, Raft/Paxos/quorum replicas.',
+    whenItHappens: 'Write amplification, tombstone storms, checkpoints/autovacuum, or sync cross-AZ/region quorum waits.',
+    howItAffects: 'Sets the durability floor and creates p99.9 outliers when background merges contend with foreground I/O.',
+    amplifiers: ['Missing indexes', 'Tombstone piles', 'Sync cross-region writes'],
+    mitigations: ['Covering indexes + Bloom filters', 'Async compaction + TTLs', 'Local quorum + async lag UX'],
   },
 ];
 
-const EXTRA_LATENCY_GLOSSARY = [
+const GLOSSARY_ITEMS = [
   {
     term: 'Thrashing (Memory / Page / CPU)',
-    what: 'System spends more time paging memory or context-switching threads than doing useful work.',
-    when: 'Working set exceeds RAM, JVM GC cycles back-to-back, or thread pool >> CPU cores.',
-    effect: 'Throughput plunges toward zero while CPU/disk IOPS sit pegged at 100%.',
+    what: 'The node spends more time paging memory, GC-cycling, or context-switching threads than serving requests.',
+    when: 'Working set exceeds RAM, heap is undersized, or thread pool >> CPU cores.',
+    effect: 'Throughput collapses toward zero while CPU/disk/swap sits pegged at 100%.',
   },
   {
-    term: 'Deadlock & Lock Escalation',
-    what: 'Transactions wait in a cycle for each other’s locks, or row locks escalate to page/table locks.',
-    when: 'Inconsistent lock ordering across services or bulk updates touching shared ranges.',
-    effect: 'Aborts, retry storms, and blocked unrelated readers/writers.',
+    term: 'Deadlocks & Lock Escalation',
+    what: 'Transactions wait in a cycle for locks held by each other, or row locks escalate to page/table locks.',
+    when: 'Inconsistent lock ordering across services or large unbatched updates.',
+    effect: 'Aborts, retry storms, and collateral blocking of unrelated traffic.',
   },
   {
     term: 'Head-of-Line (HoL) Blocking',
-    what: 'One slow or stalled request blocks fast requests behind it in a queue, TCP stream, or single-threaded shard.',
-    when: 'FIFO queues without isolation, large payloads on HTTP/1.1, or hot Kafka partitions.',
-    effect: 'Fast operations inherit the tail latency of slow ones.',
+    what: 'One slow or stalled request blocks fast requests behind it in a queue, TCP stream, or shard.',
+    when: 'Un-isolated FIFO queues, large payloads, or hot Kafka partitions.',
+    effect: 'Fast traffic inherits the tail latency of slow traffic.',
   },
   {
-    term: 'Tail Amplification (Hedging / Fan-Out)',
-    what: 'Requesting N backends means the slowest 1% drags down the combined response.',
-    when: 'Scatter-gather reads, microservices calling 5–15 downstream APIs.',
-    effect: 'p99 skyrockets even when each individual service looks healthy.',
+    term: 'Tail Amplification',
+    what: 'Fanning out one request to N backends makes overall latency track the slowest outlier.',
+    when: 'Microservice chains, scatter-gather reads, or un-hedged replicas.',
+    effect: 'p99 spikes even when every service looks healthy on averages.',
   },
   {
     term: 'Compaction & Write Amplification',
-    what: 'Background rewrites of SSTables/segments (LSM) or dirty pages (B-Tree/FTL) competing with live I/O.',
-    when: 'High overwrite/delete rates, small streaming files, or low free disk headroom.',
-    effect: 'Sudden p99 read/write spikes and stalled memtable flushes.',
+    what: 'Background rewrites of SSTables/segments (LSM) or pages/FTL blocks (B-Tree/SSD) competing with live I/O.',
+    when: 'Heavy overwrites/deletes, tiny streaming files, or low free disk headroom.',
+    effect: 'Sudden p99 read/write spikes and memtable flush stalls.',
   },
   {
     term: 'Replication Lag & Quorum Stall',
-    what: 'Delay before followers apply leader WAL/binlog entries, or waiting on W/R replicas across AZs/regions.',
-    when: 'Heavy write bursts, slow disks on replicas, or network partitions.',
-    effect: 'Stale reads, read-your-own-writes misses, or write timeouts under strict quorums.',
+    what: 'Delay before followers apply leader WAL/binlog entries, or waiting on W/R replicas across zones/regions.',
+    when: 'Write bursts, slow replica disks, or network partitions.',
+    effect: 'Stale reads, read-your-own-writes misses, or write timeouts.',
   },
 ];
 
 export const LatencyEndToEndStudio: React.FC = () => {
   const [selectedStageId, setSelectedStageId] = useState<string>(STAGES[4].id);
   const [selectedEntry, setSelectedEntry] = useState<LatencyEntry>(LATENCY_NUMBERS[4]);
+  const [animatePackets, setAnimatePackets] = useState<boolean>(true);
 
-  // Interactive System Parameters
+  // Interactive fault & workload toggles
   const [crossRegion, setCrossRegion] = useState<boolean>(false);
   const [cacheMissSpike, setCacheMissSpike] = useState<boolean>(false);
   const [lockThrashing, setLockThrashing] = useState<boolean>(false);
@@ -148,70 +170,177 @@ export const LatencyEndToEndStudio: React.FC = () => {
   const computedStages = useMemo(() => {
     return STAGES.map((st) => {
       let ms = st.baseMs;
-      if (st.id === 'dns-tls' && crossRegion) ms *= 5.5;
-      if (st.id === 'edge-queue') ms *= retryStormMult;
-      if (st.id === 'cache-l1-l2' && cacheMissSpike) ms *= 6.0;
-      if (st.id === 'lock-thrash' && lockThrashing) ms *= 5.0;
-      if (st.id === 'storage-io') {
+      if (st.id === 'client-dns' && crossRegion) ms *= 5.5;
+      if (st.id === 'edge-lb') ms *= retryStormMult;
+      if (st.id === 'rpc-fanout') ms = st.baseMs * (1 + (fanoutHops - 1) * 0.35);
+      if (st.id === 'cache-gc' && cacheMissSpike) ms *= 6.0;
+      if (st.id === 'locks-thrash' && lockThrashing) ms *= 5.0;
+      if (st.id === 'storage-repl') {
         if (compactionStall) ms *= 4.2;
         if (cacheMissSpike) ms *= 2.4;
         if (crossRegion) ms *= 2.2;
-      }
-      if (st.id === 'auth-net') {
-        ms = st.baseMs * (1 + (fanoutHops - 1) * 0.35);
       }
       return { ...st, effectiveMs: Number(ms.toFixed(1)) };
     });
   }, [crossRegion, cacheMissSpike, lockThrashing, compactionStall, retryStormMult, fanoutHops]);
 
-  const totalEndToEndMs = useMemo(
-    () => Number(computedStages.reduce((acc, s) => acc + s.effectiveMs, 0).toFixed(1)),
+  const totalMs = useMemo(
+    () => Number(computedStages.reduce((sum, s) => sum + s.effectiveMs, 0).toFixed(1)),
     [computedStages]
   );
 
   const activeStage = computedStages.find((s) => s.id === selectedStageId) || computedStages[0];
+  const anyFault = crossRegion || cacheMissSpike || lockThrashing || compactionStall || retryStormMult > 1.5;
+  const animDurationSec = Math.max(1.4, Math.min(6.5, totalMs / 45));
 
-  const activeAlerts = useMemo(() => {
-    const alerts: string[] = [];
-    if (lockThrashing) alerts.push('THRASHING / DEADLOCK RISK: Lock queues & context switches inflating stage 5.');
-    if (compactionStall) alerts.push('COMPACTION / I/O STALL: Background merges & WAL fsync starving foreground reads.');
-    if (cacheMissSpike) alerts.push('CACHE STAMPEDE: DB read load surging after misses.');
-    if (crossRegion) alerts.push('CROSS-REGION RTT: Fiber floor dominating handshake & quorum writes.');
-    if (retryStormMult > 1.5) alerts.push('RETRY AMPLIFICATION: Un-jittered retries lengthening edge queues.');
-    return alerts;
-  }, [lockThrashing, compactionStall, cacheMissSpike, crossRegion, retryStormMult]);
+  const resetAll = () => {
+    setCrossRegion(false);
+    setCacheMissSpike(false);
+    setLockThrashing(false);
+    setCompactionStall(false);
+    setRetryStormMult(1.0);
+    setFanoutHops(3);
+  };
 
   return (
     <div style={{ display: 'grid', gap: '20px' }}>
-      {/* 1. End-to-End Interactive System Latency Diagram */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+      <style>{`
+        @keyframes pzPacketForward {
+          0% { cx: 65; opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { cx: 765; opacity: 0; }
+        }
+        @keyframes pzPacketReturn {
+          0% { cx: 765; opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { cx: 65; opacity: 0; }
+        }
+      `}</style>
+
+      {/* 1. Animated End-to-End Packet Flow Diagram */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '14px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase' }}>
-              End-to-End System Latency Map
+              End-to-End Packet Flow & Latency Map
             </div>
             <h2 style={{ margin: '2px 0', fontSize: '20px' }}>
-              Outside vs. Inside the System (Interactive Failure & Parameter Simulator)
+              Requests In (Packets) → Inside vs. Outside Boundaries → Responses Out
             </h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
-              Toggle thrashing, deadlocks, compaction stalls, cache misses, cross-region RTT, and fan-out to watch where p99 goes.
+              Green/indigo dots show live request packets going in; amber dots show responses coming back out. Click any node to inspect what runs there.
             </p>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Estimated End-to-End Budget</div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: totalEndToEndMs > 250 ? '#b91c1c' : '#0f766e' }}>
-              {totalEndToEndMs} ms
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              onClick={() => setAnimatePackets((a) => !a)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '7px 12px', borderRadius: '9px', border: '1px solid #cbd5e1', background: '#faf8f5', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              {animatePackets ? <Pause size={13} /> : <Play size={13} />}
+              <span>{animatePackets ? 'Pause Packets' : 'Play Packets'}</span>
+            </button>
+            <button
+              onClick={resetAll}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '7px 12px', borderRadius: '9px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              <RotateCcw size={13} />
+              <span>Reset</span>
+            </button>
+            <div style={{ padding: '6px 12px', borderRadius: '10px', background: anyFault ? '#fef2f2' : '#f0fdfa', border: `1px solid ${anyFault ? '#fecaca' : '#99f6e4'}`, fontWeight: 800, fontSize: '15px', color: anyFault ? '#b91c1c' : '#0f766e' }}>
+              {totalMs} ms
             </div>
           </div>
         </div>
 
-        {/* Parameter Controls */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+        {/* SVG Flow Canvas */}
+        <div style={{ width: '100%', overflowX: 'auto', background: '#faf8f5', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '10px' }}>
+          <svg viewBox="0 0 840 215" style={{ width: '100%', minWidth: '680px', height: 'auto', display: 'block' }}>
+            {/* Zone Backgrounds */}
+            <rect x="12" y="14" width="265" height="186" rx="12" fill="#eef2ff" opacity="0.55" />
+            <text x="24" y="34" fontSize="11" fontWeight="700" fill="#4338ca">OUTSIDE SYSTEM (Network & Edge)</text>
+
+            <rect x="290" y="14" width="538" height="186" rx="12" fill="#f0fdfa" opacity="0.65" />
+            <text x="304" y="34" fontSize="11" fontWeight="700" fill="#0f766e">INSIDE SYSTEM (Compute, Locks, Cache & Storage)</text>
+
+            {/* Request IN track */}
+            <line x1="65" y1="86" x2="765" y2="86" stroke="#94a3b8" strokeWidth="3" strokeDasharray="6 4" />
+            <text x="415" y="76" fontSize="10" fontWeight="700" fill="#4f46e5" textAnchor="middle">REQUESTS IN →</text>
+
+            {/* Response OUT track */}
+            <line x1="65" y1="146" x2="765" y2="146" stroke="#cbd5e1" strokeWidth="2.5" strokeDasharray="4 4" />
+            <text x="415" y="164" fontSize="10" fontWeight="700" fill="#d97706" textAnchor="middle">← RESPONSES OUT</text>
+
+            {/* Animated Request Packets */}
+            {animatePackets && [0, 1, 2].map((i) => (
+              <circle
+                key={`req-${i}`}
+                cx="65"
+                cy="86"
+                r="6"
+                fill={anyFault ? '#dc2626' : '#4f46e5'}
+                style={{
+                  animation: `pzPacketForward ${animDurationSec}s linear infinite`,
+                  animationDelay: `${-(i * animDurationSec) / 3}s`,
+                }}
+              />
+            ))}
+
+            {/* Animated Response Packets */}
+            {animatePackets && [0, 1].map((i) => (
+              <circle
+                key={`res-${i}`}
+                cx="765"
+                cy="146"
+                r="5"
+                fill="#d97706"
+                style={{
+                  animation: `pzPacketReturn ${(animDurationSec * 1.15).toFixed(2)}s linear infinite`,
+                  animationDelay: `${-(i * animDurationSec * 1.15) / 2}s`,
+                }}
+              />
+            ))}
+
+            {/* Stage Nodes */}
+            {computedStages.map((st) => {
+              const hot = st.effectiveMs > st.baseMs * 2.5;
+              const isSel = st.id === activeStage.id;
+              return (
+                <g
+                  key={st.id}
+                  onClick={() => setSelectedStageId(st.id)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <rect
+                    x={st.x - 48}
+                    y="92"
+                    width="96"
+                    height="48"
+                    rx="10"
+                    fill={hot ? '#fef2f2' : '#ffffff'}
+                    stroke={isSel ? '#0f766e' : hot ? '#dc2626' : '#64748b'}
+                    strokeWidth={isSel ? 2.5 : 1.5}
+                  />
+                  <text x={st.x} y="112" fontSize="10" fontWeight="700" fill="#0f172a" textAnchor="middle">
+                    {st.shortLabel}
+                  </text>
+                  <text x={st.x} y="128" fontSize="10" fontWeight="800" fill={hot ? '#b91c1c' : '#0f766e'} textAnchor="middle">
+                    {st.effectiveMs} ms
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Fault & Parameter Toggles */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
           {[
             { label: 'Cross-Region RTT', active: crossRegion, toggle: () => setCrossRegion((v) => !v), icon: Globe },
             { label: 'Cache Miss / Stampede', active: cacheMissSpike, toggle: () => setCacheMissSpike((v) => !v), icon: Zap },
-            { label: 'Lock / Thrashing / Deadlocks', active: lockThrashing, toggle: () => setLockThrashing((v) => !v), icon: Lock },
-            { label: 'Compaction / Disk Stall', active: compactionStall, toggle: () => setCompactionStall((v) => !v), icon: HardDrive },
+            { label: 'Thrashing / Deadlocks', active: lockThrashing, toggle: () => setLockThrashing((v) => !v), icon: Lock },
+            { label: 'Compaction / I/O Stall', active: compactionStall, toggle: () => setCompactionStall((v) => !v), icon: HardDrive },
           ].map((ctrl) => {
             const Icon = ctrl.icon;
             return (
@@ -239,7 +368,7 @@ export const LatencyEndToEndStudio: React.FC = () => {
           })}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginBottom: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
           <label style={{ fontSize: '12px', color: '#334155' }}>
             Retry / Queue Multiplier: <strong>{retryStormMult.toFixed(1)}x</strong>
             <input type="range" min={1} max={4} step={0.5} value={retryStormMult} onChange={(e) => setRetryStormMult(Number(e.target.value))} style={{ width: '100%' }} />
@@ -250,85 +379,30 @@ export const LatencyEndToEndStudio: React.FC = () => {
           </label>
         </div>
 
-        {activeAlerts.length > 0 && (
-          <div style={{ display: 'grid', gap: '6px', marginBottom: '14px' }}>
-            {activeAlerts.map((a) => (
-              <div key={a} style={{ padding: '9px 12px', borderRadius: '9px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <AlertTriangle size={14} />
-                <span>{a}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Flow Nodes */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
-          {computedStages.map((st) => {
-            const isSel = st.id === activeStage.id;
-            const hot = st.effectiveMs > st.baseMs * 2.5;
-            return (
-              <button
-                key={st.id}
-                onClick={() => setSelectedStageId(st.id)}
-                style={{
-                  textAlign: 'left',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  border: isSel ? '2px solid #0f766e' : hot ? '1.5px solid #dc2626' : '1px solid #e2e8f0',
-                  backgroundColor: hot ? '#fef2f2' : isSel ? '#f0fdfa' : '#faf8f5',
-                  cursor: 'pointer',
-                  display: 'grid',
-                  gap: '5px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700 }}>
-                  <span style={{ color: st.zone === 'OUTSIDE' ? '#4f46e5' : '#0f766e' }}>{st.zone}</span>
-                  <span style={{ color: hot ? '#b91c1c' : '#0f172a' }}>{st.effectiveMs} ms</span>
-                </div>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{st.label}</div>
-                <div style={{ height: '6px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      width: `${Math.min(100, (st.effectiveMs / Math.max(40, totalEndToEndMs)) * 140)}%`,
-                      height: '100%',
-                      background: hot ? '#dc2626' : '#0f766e',
-                    }}
-                  />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selected Stage Breakdown */}
-        <div style={{ marginTop: '14px', padding: '16px', borderRadius: '12px', background: '#faf8f5', border: '1px solid #e2e8f0', display: 'grid', gap: '8px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong style={{ fontSize: '15px' }}>{activeStage.label} ({activeStage.zone} system)</strong>
+        {/* Stage Detail Card */}
+        <div style={{ padding: '16px', borderRadius: '12px', background: '#faf8f5', border: '1px solid #e2e8f0', display: 'grid', gap: '7px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <strong style={{ fontSize: '15px' }}>{activeStage.label} ({activeStage.zone})</strong>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e' }}>
-              Base {activeStage.baseMs} ms → Current {activeStage.effectiveMs} ms
+              Base {activeStage.baseMs} ms → Live {activeStage.effectiveMs} ms
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: '13px', color: '#1e293b' }}>{activeStage.summary}</p>
+          <div style={{ fontSize: '13px', color: '#1e293b' }}>{activeStage.summary}</div>
+          <div style={{ fontSize: '12px', color: '#334155' }}><strong>What is used here:</strong> {activeStage.whatIsUsed}</div>
           <div style={{ fontSize: '12px', color: '#334155' }}><strong>When it happens:</strong> {activeStage.whenItHappens}</div>
           <div style={{ fontSize: '12px', color: '#334155' }}><strong>How it affects p99/SLA:</strong> {activeStage.howItAffects}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '12px' }}>
-            <span style={{ color: '#b91c1c' }}><strong>Amplifiers:</strong> {activeStage.amplifiers.join(' · ')}</span>
-            <span style={{ color: '#0f766e' }}><strong>Mitigations:</strong> {activeStage.mitigations.join(' · ')}</span>
-          </div>
+          <div style={{ fontSize: '12px', color: '#b91c1c' }}><strong>Amplifiers:</strong> {activeStage.amplifiers.join(' · ')}</div>
+          <div style={{ fontSize: '12px', color: '#0f766e' }}><strong>Mitigations:</strong> {activeStage.mitigations.join(' · ')}</div>
         </div>
       </section>
 
-      {/* 2. Particular Latency Deep-Dive Selector */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px', marginBottom: '6px' }}>
+      {/* 2. Particular Latency Deep-Dive */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
           <Cpu size={17} color="#4f46e5" />
-          <span>Particular Latency Inspector (Pick Any Hardware / Scale Anchor)</span>
+          <span>Particular Latency Deep-Dive (What Each Hardware / Scale Anchor Means)</span>
         </div>
-        <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#475569' }}>
-          Click any anchor below to see a dedicated subsystem view and full L5 explanation.
-        </p>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {LATENCY_NUMBERS.map((entry) => {
             const active = entry.operation === selectedEntry.operation;
             return (
@@ -352,14 +426,15 @@ export const LatencyEndToEndStudio: React.FC = () => {
           })}
         </div>
 
-        <div style={{ padding: '16px', borderRadius: '12px', background: '#f0fdfa', border: '1px solid #99f6e4', display: 'grid', gap: '8px' }}>
+        <div style={{ padding: '16px', borderRadius: '12px', background: '#f0fdfa', border: '1px solid #99f6e4', display: 'grid', gap: '7px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-            <strong style={{ fontSize: '16px', color: '#0f172a' }}>{selectedEntry.operation}</strong>
+            <strong style={{ fontSize: '16px' }}>{selectedEntry.operation}</strong>
             <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f766e' }}>
               {selectedEntry.tier} · {selectedEntry.value}
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: '13px', color: '#0f172a', lineHeight: 1.55 }}>{selectedEntry.deepDescription}</p>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{selectedEntry.impact}</div>
+          <p style={{ margin: 0, fontSize: '13px', color: '#1e293b', lineHeight: 1.55 }}>{selectedEntry.deepDescription}</p>
           <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: '#1e293b', display: 'grid', gap: '4px' }}>
             {selectedEntry.pointers.map((pt) => (
               <li key={pt}>{pt}</li>
@@ -368,19 +443,19 @@ export const LatencyEndToEndStudio: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Glossary of Unfamiliar System Latencies */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px', marginBottom: '12px' }}>
+      {/* 3. Glossary */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
           <Activity size={17} color="#0f766e" />
-          <span>Complete Glossary: Thrashing, Deadlocks, HoL Blocking & Tail Amplification</span>
+          <span>Full Explanation: Thrashing, Deadlocks, HoL Blocking & Tail Amplification</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '12px' }}>
-          {EXTRA_LATENCY_GLOSSARY.map((g) => (
+          {GLOSSARY_ITEMS.map((g) => (
             <div key={g.term} style={{ padding: '14px', borderRadius: '12px', background: '#faf8f5', border: '1px solid #e2e8f0', display: 'grid', gap: '5px' }}>
               <div style={{ fontWeight: 700, fontSize: '14px', color: '#0f172a' }}>{g.term}</div>
               <div style={{ fontSize: '12px', color: '#334155' }}><strong>What it is:</strong> {g.what}</div>
-              <div style={{ fontSize: '12px', color: '#475569' }}><strong>When it comes up:</strong> {g.when}</div>
-              <div style={{ fontSize: '12px', color: '#b45309' }}><strong>Impact:</strong> {g.effect}</div>
+              <div style={{ fontSize: '12px', color: '#475569' }}><strong>When it happens:</strong> {g.when}</div>
+              <div style={{ fontSize: '12px', color: '#b45309' }}><strong>Effect:</strong> {g.effect}</div>
             </div>
           ))}
         </div>
