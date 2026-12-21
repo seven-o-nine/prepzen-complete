@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Bookmark,
-  Plus,
-  Trash2,
   ExternalLink,
   Coffee,
-  Search,
-  FolderOpen,
   Hash,
   Users,
   CheckCircle2,
@@ -29,6 +25,7 @@ import {
 } from 'lucide-react';
 import { RestHub } from './RestHub';
 import { PomodoroWatch } from './PomodoroWatch';
+import { UserBookmarksPanel } from './UserBookmarksPanel';
 import { useAuth } from '../context/AuthContext';
 import { DbArchitectureStudio } from './DbArchitectureStudio';
 import { ScaleCalculatorTab } from './ScaleCalculatorTab';
@@ -66,15 +63,6 @@ type SdSubTab =
   | 'CARDS'
   | 'QUIZ';
 
-interface BookmarkItem {
-  id: string;
-  title: string;
-  url: string;
-  track: TrackId;
-  note?: string;
-  createdAt: number;
-}
-
 interface BehaviouralQuestion {
   id: string;
   competency: string;
@@ -83,40 +71,8 @@ interface BehaviouralQuestion {
   keySignals: string[];
 }
 
-const BOOKMARK_STORAGE_KEY = 'prepzen_bookmarks_v1';
 const BEHAVIOURAL_PRACTICED_KEY = 'prepzen_behavioural_practiced_v1';
 const CARD_MASTERED_KEY = 'prepzen_sd_cards_mastered_v1';
-
-const TRACKS: { id: TrackId; label: string; description: string; accent: string; softBg: string }[] = [
-  {
-    id: 'DSA',
-    label: 'DSA',
-    description: 'Coding sheets, Striver 180 notes, Java concurrency & editorial links.',
-    accent: '#2563eb',
-    softBg: '#eff6ff',
-  },
-  {
-    id: 'HLD',
-    label: 'HLD',
-    description: 'Distributed architecture case studies, capacity math references & diagrams.',
-    accent: '#7c3aed',
-    softBg: '#f5f3ff',
-  },
-  {
-    id: 'DE',
-    label: 'Data Eng',
-    description: 'Kafka, Spark, Hive/Iceberg, CDC pipelines, tuning docs & benchmarks.',
-    accent: '#0d9488',
-    softBg: '#f0fdfa',
-  },
-  {
-    id: 'LLD',
-    label: 'LLD',
-    description: 'Spring Boot design patterns, thread-safe schemas, rate limiters & ledgers.',
-    accent: '#d97706',
-    softBg: '#fffbeb',
-  },
-];
 
 const SD_SUBTABS: { id: SdSubTab; label: string; group: string; icon: LucideIcon }[] = [
   { id: 'LATENCY', label: 'Latency & Scale Map', group: 'Numbers', icon: Activity },
@@ -163,24 +119,14 @@ interface PrepZenV5Props {
   legacyTracker?: React.ReactNode;
 }
 
-function normalizeUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
-
 export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
   const auth = useAuth();
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [adminUser, setAdminUser] = useState('');
   const [adminPass, setAdminPass] = useState('');
-  const activeBookmarkStorageKey = auth.uid ? `prepzen_bookmarks_user_${auth.uid}` : BOOKMARK_STORAGE_KEY;
-  const [loadedBookmarkKey, setLoadedBookmarkKey] = useState<string>('');
 
   // Primary 5-pillar hierarchy (reduces tab clutter)
   const [section, setSection] = useState<TopSection>('SYSTEM_LAB');
-  const [bookmarkTrack, setBookmarkTrack] = useState<TrackId>('DE');
   const [booksSubView, setBooksSubView] = useState<'CHAPTERS' | 'PAPERS'>('CHAPTERS');
 
   // System Design Lab state
@@ -214,19 +160,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
   const [quizScore, setQuizScore] = useState<number>(0);
 
   // Bookmarks
-  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(BOOKMARK_STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as BookmarkItem[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [title, setTitle] = useState('');
-  const [url, setUrl] = useState('');
-  const [note, setNote] = useState('');
-  const [search, setSearch] = useState('');
-  const [error, setError] = useState('');
 
   // Behavioural
   const [practicedIds, setPracticedIds] = useState<string[]>(() => {
@@ -240,23 +173,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(activeBookmarkStorageKey);
-      setBookmarks(saved ? (JSON.parse(saved) as BookmarkItem[]) : []);
-    } catch {
-      setBookmarks([]);
-    }
-    setLoadedBookmarkKey(activeBookmarkStorageKey);
-  }, [activeBookmarkStorageKey]);
-
-  useEffect(() => {
-    if (loadedBookmarkKey !== activeBookmarkStorageKey) return;
-    try {
-      localStorage.setItem(activeBookmarkStorageKey, JSON.stringify(bookmarks));
-    } catch {}
-  }, [bookmarks, activeBookmarkStorageKey, loadedBookmarkKey]);
-
-  useEffect(() => {
-    try {
       localStorage.setItem(BEHAVIOURAL_PRACTICED_KEY, JSON.stringify(practicedIds));
     } catch {}
   }, [practicedIds]);
@@ -267,8 +183,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
     } catch {}
   }, [masteredCards]);
 
-  const currentTrackMeta = TRACKS.find((t) => t.id === bookmarkTrack) || TRACKS[0];
-  const countForTrack = (track: TrackId) => bookmarks.filter((b) => b.track === track).length;
 
   const scaleMetrics = useMemo(() => {
     const dailyEvents = dauMillions * 1_000_000;
@@ -278,39 +192,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
     const yearlyTb = (dailyGb * 365) / 1024;
     return { avgQps, peakQps, dailyGb, yearlyTb };
   }, [dauMillions, avgPayloadKb]);
-
-  const handleAddBookmark = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!auth.isAdmin) {
-      setError('Read-only mode: only the Admin user can add or modify bookmarks.');
-      return;
-    }
-    const cleanUrl = normalizeUrl(url);
-    if (!cleanUrl) {
-      setError('Please enter a valid link URL.');
-      return;
-    }
-    let hostTitle = cleanUrl;
-    try {
-      hostTitle = new URL(cleanUrl).hostname.replace(/^www\./, '');
-    } catch {
-      setError('Please enter a valid URL.');
-      return;
-    }
-    const item: BookmarkItem = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      title: title.trim() || hostTitle,
-      url: cleanUrl,
-      track: bookmarkTrack,
-      note: note.trim() || undefined,
-      createdAt: Date.now(),
-    };
-    setBookmarks((prev) => [item, ...prev]);
-    setTitle('');
-    setUrl('');
-    setNote('');
-    setError('');
-  };
 
   const quizDeck = [
     {
@@ -339,17 +220,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
   const maxLog = Math.log10(15_000_000_000);
   const minLog = Math.log10(0.2);
-
-  const filteredBookmarks = bookmarks.filter((item) => {
-    if (item.track !== bookmarkTrack) return false;
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      item.title.toLowerCase().includes(q) ||
-      item.url.toLowerCase().includes(q) ||
-      (item.note || '').toLowerCase().includes(q)
-    );
-  });
 
   const sections: { id: TopSection; label: string; hint: string; icon: LucideIcon }[] = [
     { id: 'SYSTEM_LAB', label: 'System Design Lab', hint: 'Latency, DB swapper, pitfalls & incidents', icon: Hash },
@@ -420,8 +290,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                   key={sec.id}
                   onClick={() => {
                     setSection(sec.id);
-                    setSearch('');
-                    setError('');
                   }}
                   style={{
                     display: 'inline-flex',
@@ -448,7 +316,7 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
             {auth.isAuthenticated ? (
               <>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: auth.isAdmin ? '#0f766e' : '#334155', background: auth.isAdmin ? '#f0fdfa' : '#f1f5f9', padding: '5px 10px', borderRadius: '999px' }}>
-                  {auth.isAdmin ? 'Admin' : auth.email}
+                  {auth.isAdmin ? 'Admin (Full Edit)' : `${auth.email} · Personal Vault`}
                 </span>
                 <button
                   onClick={() => auth.logout()}
@@ -981,101 +849,12 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
         {/* 3. TRACK BOOKMARKS */}
         {section === 'BOOKMARKS' && (
-          <div style={{ display: 'grid', gap: '18px' }}>
-            <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>
-                Pillar 3 · Track Bookmarks
-              </div>
-              <h1 style={{ fontSize: '24px', fontWeight: 700, margin: '4px 0 6px 0' }}>
-                Personal Resource Links by Track
-              </h1>
-              <p style={{ margin: '0 0 14px 0', fontSize: '13px', color: '#475569' }}>
-                Keep your own curated links separate from theory hubs. Saved in browser localStorage.
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {TRACKS.map((tr) => {
-                  const active = bookmarkTrack === tr.id;
-                  return (
-                    <button
-                      key={tr.id}
-                      onClick={() => {
-                        setBookmarkTrack(tr.id);
-                        setSearch('');
-                        setError('');
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '8px 14px',
-                        borderRadius: '10px',
-                        border: active ? `1.5px solid ${tr.accent}` : '1px solid #e2e8f0',
-                        backgroundColor: active ? tr.softBg : '#ffffff',
-                        color: active ? tr.accent : '#334155',
-                        fontWeight: 600,
-                        fontSize: '13px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <span>{tr.label}</span>
-                      <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '999px', background: '#f1f5f9', color: '#475569' }}>
-                        {countForTrack(tr.id)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div style={{ fontSize: '13px', color: '#475569' }}>{currentTrackMeta.description}</div>
-
-            <form onSubmit={handleAddBookmark} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px', display: 'grid', gap: '10px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-                <input type="text" placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #cbd5e1' }} />
-                <input type="text" placeholder="https://example.com" value={url} onChange={(e) => { setUrl(e.target.value); if (error) setError(''); }} style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #cbd5e1' }} />
-              </div>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <input type="text" placeholder="Short note (optional)" value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: '1 1 220px', padding: '10px 12px', borderRadius: '9px', border: '1px solid #cbd5e1' }} />
-                <button type="submit" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '9px', border: 'none', background: currentTrackMeta.accent, color: '#fff', fontWeight: 600, cursor: 'pointer' }}>
-                  <Plus size={16} />
-                  <span>Add Bookmark</span>
-                </button>
-              </div>
-              {error && <div style={{ color: '#dc2626', fontSize: '13px' }}>{error}</div>}
-            </form>
-
-            {countForTrack(bookmarkTrack) > 0 && (
-              <div style={{ position: 'relative', maxWidth: '360px' }}>
-                <Search size={15} color="#64748b" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-                <input type="text" placeholder="Search bookmarks..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', padding: '9px 12px 9px 36px', borderRadius: '9px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
-              </div>
-            )}
-
-            {filteredBookmarks.length === 0 ? (
-              <div style={{ background: '#ffffff', border: '1px dashed #cbd5e1', borderRadius: '14px', padding: '42px', textAlign: 'center', color: '#64748b' }}>
-                <FolderOpen size={32} style={{ marginBottom: '8px', opacity: 0.65 }} />
-                <div>No bookmarks in {currentTrackMeta.label} yet.</div>
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gap: '10px' }}>
-                {filteredBookmarks.map((item) => (
-                  <div key={item.id} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                    <div>
-                      <a href={item.url} target="_blank" rel="noopener noreferrer" style={{ color: currentTrackMeta.accent, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        <span>{item.title}</span>
-                        <ExternalLink size={14} />
-                      </a>
-                      <div style={{ fontSize: '12px', color: '#64748b' }}>{item.url}</div>
-                      {item.note && <div style={{ fontSize: '13px', color: '#334155', marginTop: '4px' }}>{item.note}</div>}
-                    </div>
-                    <button onClick={() => setBookmarks((prev) => prev.filter((b) => b.id !== item.id))} style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px', cursor: 'pointer' }}>
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <UserBookmarksPanel
+            onOpenAdminLogin={() => {
+              auth.clearError();
+              setShowAdminModal(true);
+            }}
+          />
         )}
 
         {/* 4. BEHAVIOURAL BANK */}
@@ -1154,7 +933,7 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
             >
               <h3 style={{ margin: 0, fontSize: '18px' }}>Admin Login (Edit Access)</h3>
               <p style={{ margin: 0, fontSize: '12px', color: '#475569' }}>
-                Only the Admin account can add/delete bookmarks or edit Pomodoro projects.
+                Each signed-in user manages their own private bookmarks. Admin login grants edit access to shared/global settings and Pomodoro projects.
               </p>
               <input
                 type="text"
