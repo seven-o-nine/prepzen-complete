@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { RestHub } from './RestHub';
+import { BooksConceptsStudio } from './BooksConceptsStudio';
 import { DbArchitectureStudio } from './DbArchitectureStudio';
 import {
   LATENCY_NUMBERS,
@@ -44,7 +45,7 @@ import {
 } from '../data/papersShelf';
 
 export type TrackId = 'DSA' | 'HLD' | 'DE' | 'LLD';
-type TabId = TrackId | 'NUMBERS' | 'BEHAVIOURAL' | 'PAPERS' | 'REST';
+type TabId = TrackId | 'NUMBERS' | 'BEHAVIOURAL' | 'PAPERS' | 'BOOKS' | 'REST';
 type SdSubTab =
   | 'LATENCY'
   | 'PLAYBOOK'
@@ -428,6 +429,26 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
             </button>
 
             <button
+              onClick={() => setActiveTab('BOOKS')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 12px',
+                borderRadius: '9px',
+                border: activeTab === 'BOOKS' ? '1.5px solid #4f46e5' : '1px solid #e2e8f0',
+                backgroundColor: activeTab === 'BOOKS' ? '#eef2ff' : '#ffffff',
+                color: activeTab === 'BOOKS' ? '#4338ca' : '#334155',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <BookOpen size={14} />
+              <span>Books</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('REST')}
               style={{
                 display: 'inline-flex',
@@ -452,6 +473,7 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
       <main style={{ maxWidth: '1240px', margin: '0 auto', padding: '24px 20px' }}>
         {activeTab === 'REST' && <RestHub />}
+        {activeTab === 'BOOKS' && <BooksConceptsStudio />}
 
         {activeTab === 'PAPERS' && (
           <div style={{ display: 'grid', gap: '18px' }}>

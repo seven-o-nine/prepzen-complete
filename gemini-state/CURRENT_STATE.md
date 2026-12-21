@@ -1,5 +1,5 @@
 # PrepZen Current State
 
-- **New Module:** `src/data/dbCatalog.ts` + `src/components/DbArchitectureStudio.tsx`
-- **SD Handbook Sub-Tab:** `DB & Swap Lab` (clickable DB cards with QPS anchors, DDIA pointers, failure modes + interactive slot-by-slot architecture swapper & p99/utilization estimator)
+- **Status:** Fixed Python SyntaxError in step 5 wiring of `BooksConceptsStudio` into `PrepZenV5.tsx`.
+- **Tabs:** `DSA`, `HLD`, `Data Eng`, `LLD`, `SD Handbook`, `Behavioural`, `Papers Shelf`, `Books`, `Rest`.
 - **Preserved Module:** `src/components/RestHub.tsx`
