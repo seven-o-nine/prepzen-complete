@@ -28,6 +28,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { RestHub } from './RestHub';
+import { PomodoroWatch } from './PomodoroWatch';
+import { useAuth } from '../context/AuthContext';
 import { DbArchitectureStudio } from './DbArchitectureStudio';
 import { ScaleCalculatorTab } from './ScaleCalculatorTab';
 import { StorageEncyclopedia } from './StorageEncyclopedia';
@@ -50,7 +52,7 @@ import {
 } from '../data/papersShelf';
 
 export type TrackId = 'DSA' | 'HLD' | 'DE' | 'LLD';
-type TopSection = 'BOOKMARKS' | 'SYSTEM_LAB' | 'BOOKS_PAPERS' | 'BEHAVIOURAL' | 'REST';
+type TopSection = 'BOOKMARKS' | 'SYSTEM_LAB' | 'BOOKS_PAPERS' | 'BEHAVIOURAL' | 'POMODORO' | 'REST';
 type SdSubTab =
   | 'LATENCY'
   | 'DB_LAB'
@@ -169,6 +171,13 @@ function normalizeUrl(raw: string): string {
 }
 
 export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
+  const auth = useAuth();
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminUser, setAdminUser] = useState('');
+  const [adminPass, setAdminPass] = useState('');
+  const activeBookmarkStorageKey = auth.uid ? `prepzen_bookmarks_user_${auth.uid}` : BOOKMARK_STORAGE_KEY;
+  const [loadedBookmarkKey, setLoadedBookmarkKey] = useState<string>('');
+
   // Primary 5-pillar hierarchy (reduces tab clutter)
   const [section, setSection] = useState<TopSection>('SYSTEM_LAB');
   const [bookmarkTrack, setBookmarkTrack] = useState<TrackId>('DE');
@@ -231,9 +240,20 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(bookmarks));
+      const saved = localStorage.getItem(activeBookmarkStorageKey);
+      setBookmarks(saved ? (JSON.parse(saved) as BookmarkItem[]) : []);
+    } catch {
+      setBookmarks([]);
+    }
+    setLoadedBookmarkKey(activeBookmarkStorageKey);
+  }, [activeBookmarkStorageKey]);
+
+  useEffect(() => {
+    if (loadedBookmarkKey !== activeBookmarkStorageKey) return;
+    try {
+      localStorage.setItem(activeBookmarkStorageKey, JSON.stringify(bookmarks));
     } catch {}
-  }, [bookmarks]);
+  }, [bookmarks, activeBookmarkStorageKey, loadedBookmarkKey]);
 
   useEffect(() => {
     try {
@@ -261,6 +281,10 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
   const handleAddBookmark = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth.isAdmin) {
+      setError('Read-only mode: only the Admin user can add or modify bookmarks.');
+      return;
+    }
     const cleanUrl = normalizeUrl(url);
     if (!cleanUrl) {
       setError('Please enter a valid link URL.');
@@ -332,6 +356,7 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
     { id: 'BOOKS_PAPERS', label: 'Books & Papers', hint: 'DDIA, Database Internals & Papers Shelf', icon: BookOpen },
     { id: 'BOOKMARKS', label: 'Track Bookmarks', hint: 'DSA, HLD, Data Eng & LLD links', icon: Bookmark },
     { id: 'BEHAVIOURAL', label: 'Behavioural Bank', hint: 'STAR stories & L5 signals', icon: Users },
+    { id: 'POMODORO', label: 'Pomodoro Watch', hint: 'Full-screen focus timer & projects', icon: Activity },
     { id: 'REST', label: 'Rest & Recharge', hint: 'Breathing, memory gym & recovery', icon: Coffee },
   ];
 
@@ -418,7 +443,46 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
               );
             })}
           </nav>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {auth.isAuthenticated ? (
+              <>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: auth.isAdmin ? '#0f766e' : '#334155', background: auth.isAdmin ? '#f0fdfa' : '#f1f5f9', padding: '5px 10px', borderRadius: '999px' }}>
+                  {auth.isAdmin ? 'Admin' : auth.email}
+                </span>
+                <button
+                  onClick={() => auth.logout()}
+                  style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => auth.signInWithGmail()}
+                  style={{ padding: '7px 12px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Sign in with Gmail
+                </button>
+                <button
+                  onClick={() => {
+                    auth.clearError();
+                    setShowAdminModal(true);
+                  }}
+                  style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#faf8f5', color: '#0f172a', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Admin Login
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        {auth.authError && (
+          <div style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 20px 10px 20px', fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
+            {auth.authError}
+          </div>
+        )}
       </header>
 
       <main style={{ maxWidth: '1260px', margin: '0 auto', padding: '24px 20px' }}>
@@ -1063,6 +1127,59 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                 </div>
               );
             })}
+          </div>
+        )}
+
+                {/* POMODORO WATCH */}
+        {section === 'POMODORO' && (
+          <PomodoroWatch userKey={auth.uid || 'guest'} canEdit={auth.isAdmin} />
+        )}
+
+        {showAdminModal && (
+          <div
+            onClick={() => setShowAdminModal(false)}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px' }}
+          >
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (auth.signInAsAdmin(adminUser, adminPass)) {
+                  setShowAdminModal(false);
+                  setAdminUser('');
+                  setAdminPass('');
+                }
+              }}
+              style={{ background: '#ffffff', borderRadius: '16px', padding: '24px', width: '100%', maxWidth: '380px', display: 'grid', gap: '12px' }}
+            >
+              <h3 style={{ margin: 0, fontSize: '18px' }}>Admin Login (Edit Access)</h3>
+              <p style={{ margin: 0, fontSize: '12px', color: '#475569' }}>
+                Only the Admin account can add/delete bookmarks or edit Pomodoro projects.
+              </p>
+              <input
+                type="text"
+                placeholder="Admin username"
+                value={adminUser}
+                onChange={(e) => setAdminUser(e.target.value)}
+                style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              <input
+                type="password"
+                placeholder="Admin password"
+                value={adminPass}
+                onChange={(e) => setAdminPass(e.target.value)}
+                style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              {auth.authError && <div style={{ fontSize: '12px', color: '#dc2626' }}>{auth.authError}</div>}
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                <button type="button" onClick={() => setShowAdminModal(false)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}>
+                  Cancel
+                </button>
+                <button type="submit" style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#0f766e', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>
+                  Sign In as Admin
+                </button>
+              </div>
+            </form>
           </div>
         )}
 

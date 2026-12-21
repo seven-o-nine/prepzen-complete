@@ -1,3 +1,4 @@
+import { AuthProvider } from './context/AuthContext';
 import { PrepZenV5 } from './components/PrepZenV5';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -6,6 +7,8 @@ import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <PrepZenV5 legacyTracker={<App />} />
+    <AuthProvider>
+      <PrepZenV5 legacyTracker={<App />} />
+    </AuthProvider>
   </React.StrictMode>
 );
