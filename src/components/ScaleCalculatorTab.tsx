@@ -1,6 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Calculator, Globe, Compass, Sparkles } from 'lucide-react';
-import { SYSTEM_SCALE_BENCHMARKS, ESTIMATION_KEYWORDS } from '../data/scaleEstimationData';
+import { Calculator, Globe, Compass, Zap } from 'lucide-react';
+import {
+  SYSTEM_SCALE_BENCHMARKS,
+  ESTIMATION_KEYWORDS,
+  SCALE_WALKTHROUGHS,
+} from '../data/scaleEstimationData';
 
 export const ScaleCalculatorTab: React.FC = () => {
   const [dauMillions, setDauMillions] = useState<number>(20);
@@ -22,7 +26,7 @@ export const ScaleCalculatorTab: React.FC = () => {
 
     const dailyRawGb = (totalWritesDay * payloadKb) / (1024 * 1024);
     const yearlyReplicatedTb = (dailyRawGb * 365 * replicationFactor) / 1024;
-    const egressGbps = ((peakReadQps * payloadKb * 8) / 1e6);
+    const egressGbps = (peakReadQps * payloadKb * 8) / 1e6;
     const concurrency = (peakReadQps + peakWriteQps) * (avgLatencyMs / 1000);
 
     return {
@@ -39,14 +43,13 @@ export const ScaleCalculatorTab: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: '20px' }}>
-      {/* Interactive Estimation Calculator */}
       <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Calculator size={18} color="#0f766e" />
           <div>
             <h2 style={{ margin: 0, fontSize: '20px' }}>Interactive Estimation & Scale Calculator</h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
-              Plug in DAU, actions/user, peak factor, payload size, and latency to derive QPS, storage, bandwidth, and Little’s Law concurrency.
+              Derive read/write QPS, storage growth, peak network egress, and in-flight concurrency (Little’s Law: L = λ × W).
             </p>
           </div>
         </div>
@@ -111,6 +114,30 @@ export const ScaleCalculatorTab: React.FC = () => {
             <div style={{ fontSize: '11px', color: '#64748b' }}>In-Flight Concurrency (L=λW)</div>
             <strong style={{ fontSize: '15px', color: '#0f766e' }}>{Math.round(calc.concurrency).toLocaleString()}</strong>
           </div>
+        </div>
+      </section>
+
+      {/* Step-by-Step Scale Walkthroughs */}
+      <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
+          <Zap size={17} color="#0f766e" />
+          <span>Worked Scale Calculations & Production Tricks (Kafka, Telemetry, GPS)</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '12px' }}>
+          {SCALE_WALKTHROUGHS.map((w) => (
+            <div key={w.id} style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', display: 'grid', gap: '8px' }}>
+              <div>
+                <strong style={{ fontSize: '14px', color: '#0f172a' }}>{w.system}</strong>
+                <div style={{ fontSize: '11px', color: '#4f46e5', fontWeight: 600 }}>{w.inputs}</div>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px', color: '#334155', display: 'grid', gap: '4px' }}>
+                {w.mathSteps.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+              <div style={{ fontSize: '11px', color: '#0f766e', background: '#f0fdfa', padding: '8px 10px', borderRadius: '8px' }}>
+                <strong>Tricks used:</strong> {w.tricksUsed.join(' · ')}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

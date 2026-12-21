@@ -255,6 +255,25 @@ export const LatencyEndToEndStudio: React.FC = () => {
           </div>
         </div>
 
+        {/* Visual Legend & Live Narration */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: '#faf8f5', border: '1px solid #e2e8f0', fontSize: '12px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+            <span><strong style={{ color: '#2563eb' }}>● Blue dot:</strong> Request / read flow</span>
+            <span><strong style={{ color: '#f59e0b' }}>● Amber dot:</strong> WAL / async replication</span>
+            <span><strong style={{ color: '#dc2626' }}>● Red dot:</strong> Faulted / overloaded path</span>
+            <span><strong style={{ color: '#64748b' }}>--- Dashed:</strong> Rerouted fallback</span>
+          </div>
+          <div style={{ color: '#0f766e', fontWeight: 600 }}>
+            {!enabled.cache
+              ? 'Cache removed → reads rerouted straight to DB/queue.'
+              : faults.cache
+                ? 'Cache faulted → stampede hitting DB.'
+                : metrics.loadPct > 100
+                  ? 'DB overloaded → increase capacity scale or add replicas.'
+                  : 'Pipeline healthy → packets flowing normally.'}
+          </div>
+        </div>
+
         {/* Telemetry */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
           <div style={{ background: '#faf8f5', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
