@@ -1,5 +1,5 @@
 # PrepZen Current State
 
-- **Updated Track:** `Books` (`src/components/BooksConceptsStudio.tsx`)
-- **Complete Data Modules:** `src/data/ddiaBook.ts` (DDIA Ch 1–11) & `src/data/dbInternalsBook.ts` (Database Internals Ch 1–14)
+- **Hierarchy:** 5 top-level pillars (`System Design Lab`, `Books & Papers`, `Track Bookmarks`, `Behavioural Bank`, `Rest & Recharge`).
+- **Improved Descriptions:** Every section, sub-tab, scale calculator, flashcard, quiz item, and bookmark track now includes clear context and purpose.
 - **Preserved Module:** `src/components/RestHub.tsx`
