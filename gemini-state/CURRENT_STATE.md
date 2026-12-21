@@ -1,5 +1,4 @@
 # PrepZen Current State
 
-- **Hierarchy:** 5 top-level pillars (`System Design Lab`, `Books & Papers`, `Track Bookmarks`, `Behavioural Bank`, `Rest & Recharge`).
-- **Improved Descriptions:** Every section, sub-tab, scale calculator, flashcard, quiz item, and bookmark track now includes clear context and purpose.
+- **Gemini Prompts:** Upgraded across Books & Concepts Studio and System Design Lab to request interactive flow graphs, Mermaid/SVG diagrams, live QPS/failure simulators, and step-by-step L5 drills.
 - **Preserved Module:** `src/components/RestHub.tsx`

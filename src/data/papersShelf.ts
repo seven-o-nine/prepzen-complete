@@ -14,6 +14,14 @@ export interface PaperShelfItem {
 
 export const PAPERS_SHELF_SOURCE_URL = 'https://arpitbhayani.me/papershelf/';
 
+
+export const INTERACTIVE_SYSTEM_GEMINI_PROMPT = `You are a Staff Systems Engineer and interactive UI builder inside Gemini.
+Given the topic below, build BOTH:
+1. **Interactive Flow Graph & Diagram (Mermaid / SVG)**: Show every component, data path, failure/retry edge, and quorum/consistency boundary.
+2. **Interactive System Simulator (Single-file React / HTML Canvas)**: Include controls for Traffic QPS, Read/Write ratio, Cache Hit Rate, Replication Lag, and Node/AZ Failure toggles.
+3. **Live Telemetry & Pitfall Readout**: Highlight p50/p99 latency impact, hot-key skew, compaction/lock bottlenecks, and exact recovery steps.
+4. **Guided Interview Drill**: Ask me one L5/E5 trade-off question at a time and grade my answer.`;
+
 export const MASTER_PAPER_GEMINI_PROMPT = `You are a Principal Distributed Systems & Data Engineering mentor. Analyze the research paper below and give me a complete, interactive breakdown:
 
 Paper: <PAPER_TITLE> (<YEAR>, <ORG>)

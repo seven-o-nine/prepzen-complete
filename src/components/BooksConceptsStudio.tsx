@@ -20,16 +20,17 @@ type ConceptPage = 'SUMMARY' | 'DIAGRAM' | 'PITFALLS' | 'INTERACTIVE' | 'GEMINI'
 
 function buildGeminiPrompt(bookTitle: string, chapter: BookChapter, concept: BookConcept): string {
   return [
-    'You are a Staff Distributed Systems Engineer mentoring me for an L5/E5 interview.',
+    'You are a Staff Distributed Systems Engineer AND interactive systems builder inside Gemini.',
     `Book: ${bookTitle}`,
     `Chapter ${chapter.number}: ${chapter.title}`,
     `Concept: ${concept.title}`,
     '',
-    'Please give me:',
-    '1. A crystal-clear first-principles explanation in plain English.',
-    '2. How this concept shows up in real production systems (Kafka, Postgres, RocksDB, Cassandra, Iceberg, Spanner).',
-    '3. Top 3 pitfalls or subtle edge cases interviewers probe on this topic.',
-    '4. One concrete back-of-the-envelope calculation or failure scenario, and ask me to solve it step-by-step.',
+    'Generate ALL of the following:',
+    '1. **Interactive Flow Graph & Diagram**: Render a Mermaid flowchart/sequence diagram + ASCII state view covering normal writes, reads, retries, and failure paths.',
+    '2. **Interactive System Simulator**: Build a self-contained interactive React/HTML widget (sliders/toggles for QPS, skew, replication lag, cache hit rate, and node/AZ outage) that updates live p99 latency & failure alerts.',
+    '3. **First-Principles & Production Mapping**: Plain-English summary + how Kafka, PostgreSQL, RocksDB, Cassandra, or Iceberg behave here.',
+    '4. **Pitfalls & Edge Cases**: Top 3 subtle bugs/race conditions with exact mitigations.',
+    '5. **Interactive L5 Q&A**: Ask me 1 architectural trade-off question at a time and wait for my answer before grading.',
   ].join('\n');
 }
 

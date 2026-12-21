@@ -43,6 +43,7 @@ import {
   PAPERS_SHELF_SOURCE_URL,
   MASTER_PAPER_GEMINI_PROMPT,
   PAPERS_SHELF_ITEMS,
+  INTERACTIVE_SYSTEM_GEMINI_PROMPT,
 } from '../data/papersShelf';
 
 export type TrackId = 'DSA' | 'HLD' | 'DE' | 'LLD';
@@ -436,6 +437,48 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
               <p style={{ margin: 0, fontSize: '14px', color: '#475569', lineHeight: 1.55 }}>
                 Use this lab to rehearse back-of-the-envelope math, compare storage engines under QPS/read-write load, and defend real failure modes in L5/E5 interviews.
               </p>
+
+              <div
+                style={{
+                  marginTop: '14px',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  backgroundColor: '#faf8f5',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ fontSize: '12px', color: '#334155' }}>
+                  <strong style={{ color: '#0f766e' }}>Gemini Interactive Builder Prompt:</strong>{' '}
+                  Generate interactive flow graphs, Mermaid/SVG diagrams, and live QPS/failure simulators for any tab.
+                </div>
+                <button
+                  onClick={() => {
+                    navigator.clipboard?.writeText(INTERACTIVE_SYSTEM_GEMINI_PROMPT);
+                    setCopiedPromptId('SD_LAB_INTERACTIVE');
+                    setTimeout(() => setCopiedPromptId(null), 1800);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {copiedPromptId === 'SD_LAB_INTERACTIVE' ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                  <span>{copiedPromptId === 'SD_LAB_INTERACTIVE' ? 'Copied' : 'Copy Interactive Prompt'}</span>
+                </button>
+              </div>
 
               {/* Grouped Sub-Tabs */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '16px' }}>
