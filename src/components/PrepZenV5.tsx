@@ -18,11 +18,19 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  BookOpen,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { RestHub } from './RestHub';
+import {
+  PAPERS_SHELF_SOURCE_URL,
+  MASTER_PAPER_GEMINI_PROMPT,
+  PAPERS_SHELF_ITEMS,
+} from '../data/papersShelf';
 
 export type TrackId = 'DSA' | 'HLD' | 'DE' | 'LLD';
-type TabId = TrackId | 'NUMBERS' | 'BEHAVIOURAL' | 'REST';
+type TabId = TrackId | 'NUMBERS' | 'BEHAVIOURAL' | 'PAPERS' | 'REST';
 type NumbersMode = 'MAP' | 'CARDS' | 'QUIZ';
 
 interface BookmarkItem {
@@ -310,6 +318,10 @@ function normalizeUrl(raw: string): string {
 }
 
 export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
+  const [paperDomain, setPaperDomain] = useState<string>('All');
+  const [selectedPaperId, setSelectedPaperId] = useState<string>('dynamo');
+  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
+
   const [activeTab, setActiveTab] = useState<TabId>('NUMBERS');
   const [numbersMode, setNumbersMode] = useState<NumbersMode>('MAP');
   const [selectedMetricId, setSelectedMetricId] = useState<string>('main-memory');
@@ -1201,6 +1213,150 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                         </span>
                       ))}
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+                {activeTab === 'PAPERS' && (
+          <div style={{ display: 'grid', gap: '18px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div>
+                <h1 style={{ fontSize: '26px', fontWeight: 700, margin: '0 0 4px 0' }}>Papers Shelf</h1>
+                <p style={{ margin: 0, color: '#475569', fontSize: '14px' }}>
+                  Curated systems & data papers synced with{' '}
+                  <a href={PAPERS_SHELF_SOURCE_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#0f766e', fontWeight: 600 }}>
+                    arpitbhayani.me/papershelf
+                  </a>
+                  , plus copyable Gemini deep-dive prompts.
+                </p>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {['All', 'Storage & Consensus', 'Streaming & Logs', 'Distributed Systems', 'Data & Query Engines'].map((dom) => (
+                  <button
+                    key={dom}
+                    onClick={() => setPaperDomain(dom)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '999px',
+                      border: paperDomain === dom ? '1.5px solid #0f766e' : '1px solid #e2e8f0',
+                      backgroundColor: paperDomain === dom ? '#f0fdfa' : '#ffffff',
+                      color: paperDomain === dom ? '#0f766e' : '#334155',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {dom}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Master Gemini Prompt Card */}
+            <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                <div style={{ fontWeight: 700, fontSize: '15px', color: '#0f172a' }}>
+                  Universal Gemini Paper Prompt (Before, Solved, Numbers & Interactive Q&A)
+                </div>
+                <button
+                  onClick={() => {
+                    navigator.clipboard?.writeText(MASTER_PAPER_GEMINI_PROMPT);
+                    setCopiedPromptId('MASTER');
+                    setTimeout(() => setCopiedPromptId(null), 1800);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#faf8f5',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {copiedPromptId === 'MASTER' ? <Check size={14} color="#16a34a" /> : <Copy size={14} />}
+                  <span>{copiedPromptId === 'MASTER' ? 'Copied' : 'Copy Template'}</span>
+                </button>
+              </div>
+              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: '12px', color: '#334155', background: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #f1f5f9' }}>
+                {MASTER_PAPER_GEMINI_PROMPT}
+              </pre>
+            </section>
+
+            {/* Papers Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '14px' }}>
+              {PAPERS_SHELF_ITEMS.filter((p) => paperDomain === 'All' || p.domain === paperDomain).map((paper) => {
+                const isSelected = paper.id === selectedPaperId;
+                return (
+                  <div
+                    key={paper.id}
+                    onClick={() => setSelectedPaperId(paper.id)}
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: isSelected ? '1.5px solid #0f766e' : '1px solid #e2e8f0',
+                      borderRadius: '14px',
+                      padding: '18px',
+                      cursor: 'pointer',
+                      display: 'grid',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e' }}>{paper.domain}</span>
+                      <span style={{ fontSize: '11px', color: '#64748b' }}>{paper.org} · {paper.year}</span>
+                    </div>
+                    <a
+                      href={paper.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ color: '#1d4ed8', fontWeight: 700, fontSize: '15px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    >
+                      <span>{paper.title}</span>
+                      <ExternalLink size={14} />
+                    </a>
+                    <div style={{ fontSize: '12px', color: '#475569' }}><strong>Before:</strong> {paper.beforeState}</div>
+                    <div style={{ fontSize: '12px', color: '#0f172a' }}><strong>Solved:</strong> {paper.problemSolved}</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                      {paper.keyNumbers.map((num) => (
+                        <span key={num} style={{ fontSize: '11px', background: '#f1f5f9', color: '#334155', padding: '2px 8px', borderRadius: '6px' }}>
+                          {num}
+                        </span>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#b45309' }}><strong>Trade-offs:</strong> {paper.tradeoffs}</div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigator.clipboard?.writeText(paper.interactivePrompt);
+                        setCopiedPromptId(paper.id);
+                        setTimeout(() => setCopiedPromptId(null), 1800);
+                      }}
+                      style={{
+                        marginTop: '4px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        padding: '8px 12px',
+                        borderRadius: '9px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: copiedPromptId === paper.id ? '#f0fdf4' : '#faf8f5',
+                        color: copiedPromptId === paper.id ? '#15803d' : '#0f172a',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {copiedPromptId === paper.id ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedPromptId === paper.id ? 'Copied Interactive Prompt' : 'Copy Interactive Gemini Prompt'}</span>
+                    </button>
                   </div>
                 );
               })}
