@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { RestHub } from './RestHub';
 import { DbArchitectureStudio } from './DbArchitectureStudio';
+import { LatencyEndToEndStudio } from './LatencyEndToEndStudio';
 import { BooksConceptsStudio } from './BooksConceptsStudio';
 import {
   LATENCY_NUMBERS,
@@ -514,135 +515,7 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
               </div>
             </section>
 
-            {sdSubTab === 'LATENCY' && (
-              <div style={{ display: 'grid', gap: '18px' }}>
-                <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-                  <h2 style={{ margin: '0 0 4px 0', fontSize: '17px' }}>Log-Scale Latency & Capacity Map</h2>
-                  <p style={{ margin: '0 0 14px 0', fontSize: '13px', color: '#475569' }}>
-                    Click any row to inspect hardware context, JVM/GC/page-cache effects, L5 engineering pointers, and primary sources.
-                  </p>
-                  <div style={{ display: 'grid', gap: '7px' }}>
-                    {LATENCY_NUMBERS.map((item, idx) => {
-                      const pct = Math.max(
-                        6,
-                        Math.min(100, ((Math.log10(item.nsEquivalent) - minLog) / (maxLog - minLog)) * 100)
-                      );
-                      const isSel = idx === selectedLatencyIdx;
-                      return (
-                        <button
-                          key={item.operation}
-                          onClick={() => setSelectedLatencyIdx(idx)}
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'minmax(180px, 260px) 1fr 130px',
-                            alignItems: 'center',
-                            gap: '12px',
-                            padding: '8px 12px',
-                            borderRadius: '10px',
-                            border: isSel ? '1.5px solid #0d9488' : '1px solid #f1f5f9',
-                            backgroundColor: isSel ? '#f0fdfa' : '#faf8f5',
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <span style={{ fontSize: '13px', fontWeight: 600 }}>{item.operation}</span>
-                          <div style={{ height: '9px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
-                            <div
-                              style={{
-                                width: `${pct}%`,
-                                height: '100%',
-                                background: isSel ? 'linear-gradient(90deg, #0d9488, #4f46e5)' : '#94a3b8',
-                              }}
-                            />
-                          </div>
-                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e', textAlign: 'right' }}>
-                            {item.value}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
-                  <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#4f46e5' }}>{selectedLatency.tier}</div>
-                    <h3 style={{ margin: '6px 0', fontSize: '20px' }}>{selectedLatency.operation}</h3>
-                    <div style={{ fontSize: '17px', fontWeight: 700, color: '#0f766e', marginBottom: '8px' }}>
-                      {selectedLatency.value}
-                    </div>
-                    <p style={{ margin: '0 0 8px 0', color: '#0f172a', fontWeight: 600, fontSize: '14px' }}>{selectedLatency.impact}</p>
-                    <p style={{ margin: '0 0 12px 0', color: '#334155', fontSize: '13px', lineHeight: 1.6 }}>
-                      {selectedLatency.deepDescription}
-                    </p>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e', marginBottom: '6px' }}>Senior / L5 Pointers</div>
-                    <ul style={{ margin: '0 0 12px 0', paddingLeft: '18px', fontSize: '13px', color: '#334155', display: 'grid', gap: '4px' }}>
-                      {selectedLatency.pointers.map((pt) => (
-                        <li key={pt}>{pt}</li>
-                      ))}
-                    </ul>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {selectedLatency.refs.map((ref) => (
-                        <a
-                          key={ref.url}
-                          href={ref.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#1d4ed8',
-                            backgroundColor: '#eff6ff',
-                            padding: '5px 10px',
-                            borderRadius: '8px',
-                            textDecoration: 'none',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                          }}
-                        >
-                          <span>{ref.kind}: {ref.label}</span>
-                          <ExternalLink size={12} />
-                        </a>
-                      ))}
-                    </div>
-                  </section>
-
-                  <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px' }}>
-                    <h3 style={{ margin: '0 0 6px 0', fontSize: '18px' }}>Back-of-the-Envelope Scale Calculator</h3>
-                    <p style={{ margin: '0 0 14px 0', fontSize: '13px', color: '#475569' }}>
-                      Estimate average QPS, 3.5x diurnal peak QPS, daily ingestion, and yearly raw storage volume.
-                    </p>
-                    <label style={{ display: 'block', fontSize: '13px', marginBottom: '12px' }}>
-                      DAU: <strong>{dauMillions}M</strong>
-                      <input type="range" min={1} max={250} value={dauMillions} onChange={(e) => setDauMillions(Number(e.target.value))} style={{ width: '100%' }} />
-                    </label>
-                    <label style={{ display: 'block', fontSize: '13px', marginBottom: '14px' }}>
-                      Payload: <strong>{avgPayloadKb} KB</strong>
-                      <input type="range" min={1} max={50} value={avgPayloadKb} onChange={(e) => setAvgPayloadKb(Number(e.target.value))} style={{ width: '100%' }} />
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '13px' }}>
-                      <div style={{ background: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Avg QPS</div>
-                        <strong style={{ fontSize: '17px' }}>{Math.round(scaleMetrics.avgQps).toLocaleString()}</strong>
-                      </div>
-                      <div style={{ background: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Peak QPS (3.5x)</div>
-                        <strong style={{ fontSize: '17px', color: '#4f46e5' }}>{Math.round(scaleMetrics.peakQps).toLocaleString()}</strong>
-                      </div>
-                      <div style={{ background: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Daily Volume</div>
-                        <strong style={{ fontSize: '17px' }}>{scaleMetrics.dailyGb.toFixed(1)} GB</strong>
-                      </div>
-                      <div style={{ background: '#faf8f5', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Yearly Raw Storage</div>
-                        <strong style={{ fontSize: '17px', color: '#0f766e' }}>{scaleMetrics.yearlyTb.toFixed(1)} TB</strong>
-                      </div>
-                    </div>
-                  </section>
-                </div>
-              </div>
-            )}
+            {sdSubTab === 'LATENCY' && <LatencyEndToEndStudio />}
 
             {sdSubTab === 'DB_LAB' && <DbArchitectureStudio />}
 
