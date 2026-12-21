@@ -10,7 +10,6 @@ import {
   Hash,
   Users,
   CheckCircle2,
-  RotateCcw,
   Activity,
   Compass,
   AlertTriangle,
@@ -298,7 +297,6 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       }}
     >
-      {/* Top Bar */}
       <header
         style={{
           backgroundColor: '#ffffff',
