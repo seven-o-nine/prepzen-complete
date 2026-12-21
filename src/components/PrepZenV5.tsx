@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { RestHub } from './RestHub';
+import { DbArchitectureStudio } from './DbArchitectureStudio';
 import {
   LATENCY_NUMBERS,
   WHAT_TO_USE_PLAYBOOK,
@@ -51,6 +52,7 @@ type SdSubTab =
   | 'DB_PITFALLS'
   | 'LIMITS'
   | 'DB_CHOOSER'
+  | 'DB_LAB'
   | 'INCIDENTS'
   | 'CARDS'
   | 'QUIZ';
@@ -90,6 +92,7 @@ const SD_SUBTABS: { id: SdSubTab; label: string; icon: LucideIcon }[] = [
   { id: 'DB_PITFALLS', label: 'DB Pitfalls', icon: Database },
   { id: 'LIMITS', label: 'Limits & Sizes', icon: HardDrive },
   { id: 'DB_CHOOSER', label: 'DB Chooser', icon: Sliders },
+  { id: 'DB_LAB', label: 'DB & Swap Lab', icon: Database },
   { id: 'INCIDENTS', label: 'Prod Incidents', icon: AlertTriangle },
   { id: 'CARDS', label: 'Flashcards', icon: Brain },
   { id: 'QUIZ', label: 'Quiz', icon: HelpCircle },
@@ -853,6 +856,8 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
                 </table>
               </div>
             )}
+
+                        {sdSubTab === 'DB_LAB' && <DbArchitectureStudio />}
 
             {sdSubTab === 'INCIDENTS' && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '14px' }}>

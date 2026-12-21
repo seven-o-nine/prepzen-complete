@@ -1,5 +1,5 @@
 # PrepZen Current State
 
-- **Status:** Complete, standalone build with `LucideIcon` fix applied.
-- **Default Landing Tab:** `Papers Shelf`
-- **Tabs:** `DSA`, `HLD`, `Data Eng`, `LLD`, `SD Handbook` (9 sub-tabs including `Prod Incidents`), `Behavioural`, `Papers Shelf`, `Rest`.
+- **New Module:** `src/data/dbCatalog.ts` + `src/components/DbArchitectureStudio.tsx`
+- **SD Handbook Sub-Tab:** `DB & Swap Lab` (clickable DB cards with QPS anchors, DDIA pointers, failure modes + interactive slot-by-slot architecture swapper & p99/utilization estimator)
+- **Preserved Module:** `src/components/RestHub.tsx`
