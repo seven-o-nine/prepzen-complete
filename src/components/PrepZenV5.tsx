@@ -30,6 +30,7 @@ import {
 import { RestHub } from './RestHub';
 import { DbArchitectureStudio } from './DbArchitectureStudio';
 import { ScaleCalculatorTab } from './ScaleCalculatorTab';
+import { StorageEncyclopedia } from './StorageEncyclopedia';
 import { LatencyEndToEndStudio } from './LatencyEndToEndStudio';
 import { BooksConceptsStudio } from './BooksConceptsStudio';
 import {
@@ -524,34 +525,7 @@ export const PrepZenV5: React.FC<PrepZenV5Props> = () => {
 
             {sdSubTab === 'SCALE_CALC' && <ScaleCalculatorTab />}
 
-            {sdSubTab === 'PLAYBOOK' && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '14px' }}>
-                {WHAT_TO_USE_PLAYBOOK.map((r) => (
-                  <div key={r.id} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#4f46e5' }}>{r.situation}</div>
-                    <h3 style={{ margin: '6px 0 8px 0', fontSize: '16px' }}>{r.choose}</h3>
-                    <p style={{ margin: '0 0 8px 0', fontSize: '13px', color: '#334155', lineHeight: 1.5 }}>{r.why}</p>
-                    <div style={{ fontSize: '12px', color: '#b45309', background: '#fffbeb', padding: '8px 10px', borderRadius: '8px', marginBottom: '8px' }}>
-                      Avoid when: {r.avoidWhen}
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {r.refs.map((ref) => (
-                        <a
-                          key={ref.url}
-                          href={ref.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ fontSize: '12px', color: '#0f766e', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                        >
-                          <span>{ref.label}</span>
-                          <ExternalLink size={12} />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            {sdSubTab === 'PLAYBOOK' && <StorageEncyclopedia />}
 
             {sdSubTab === 'DB_CHOOSER' && (
               <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden' }}>

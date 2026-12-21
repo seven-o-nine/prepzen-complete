@@ -1,6 +1,5 @@
 # PrepZen Current State
 
-- **New Reusable Component:** `src/components/InfoButton.tsx` (`i` button + full-length prose modal).
-- **Scale & Calc:** Expanded to 14 diverse production systems (Google, Meta, WhatsApp, UPI/PhonePe, Swiggy/Zomato, Airbnb, MakeMyTrip, BookMyShow, Netflix/Hotstar, Discord, Stripe, Zerodha, Uber/Ola, LinkedIn/Kafka), each with a full multi-paragraph `fullDescription` behind an `i` button.
-- **LatencyEndToEndStudio:** Added `i` buttons on every component card and upgraded Quick Anchor Check to display full prose descriptions + `i` button modal.
+- **What to Use When (`PLAYBOOK`):** Replaced brief cards with `StorageEncyclopedia.tsx` + `src/data/storageEncyclopedia.ts` covering 14 exhaustive systems (PostgreSQL, MySQL/InnoDB, Spanner/CockroachDB, DynamoDB, Cassandra/ScyllaDB, MongoDB, Redis, Memcached, Kafka, RabbitMQ, SQS, Redshift, Snowflake/BigQuery, ClickHouse, Hive/HDFS, Iceberg/Delta Lake, Elasticsearch/OpenSearch, S3, Neo4j).
+- **Per-System Full Page:** Full prose deep dive, load/scaling/replication specs, 5 company case studies with ASCII architecture diagrams, pitfalls/when-not-to-use, L5 interview Q&As, and clickable alternatives + official doc links.
 - **Preserved Module:** `src/components/RestHub.tsx`
