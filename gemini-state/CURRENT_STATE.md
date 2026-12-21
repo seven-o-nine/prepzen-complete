@@ -1,4 +1,5 @@
 # PrepZen Current State
 
-- **SD Handbook Depth:** Every latency anchor now includes `deepDescription`, L5 `pointers`, and curated external `refs` (specs, papers, benchmarks, guides). Playbook cards also surface external reference links.
-- **Preserved Module:** `src/components/RestHub.tsx`
+- **Status:** Fixed `TS2322` icon typing in `src/components/PrepZenV5.tsx` (`LucideIcon`).
+- **Default Landing Tab:** `Papers Shelf`
+- **Tabs:** `DSA`, `HLD`, `Data Eng`, `LLD`, `SD Handbook` (9 sub-tabs including `Prod Incidents`), `Behavioural`, `Papers Shelf`, `Rest`.
