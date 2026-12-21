@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Database, Layers, RefreshCw, AlertTriangle, BookOpen, Gauge, X } from 'lucide-react';
-import { DB_CATALOG, SLOT_ALTERNATIVES, type ComponentSlot, type DbEngineSpec } from '../data/dbCatalog';
+import { type ComponentSlot, type DbEngineSpec } from '../data/dbCatalog';
+import { usePrepZenData } from '../context/PrepZenDataContext';
 
 const DEFAULT_PIPELINE: Record<ComponentSlot, string> = {
   'Client / Edge': 'CDN + WAF + Anycast',
@@ -12,7 +13,10 @@ const DEFAULT_PIPELINE: Record<ComponentSlot, string> = {
 };
 
 export const DbArchitectureStudio: React.FC = () => {
-  const [selectedDb, setSelectedDb] = useState<DbEngineSpec | null>(DB_CATALOG[0]);
+  const { data: liveDb } = usePrepZenData();
+  const DB_CATALOG = liveDb.dbCatalog.engines;
+  const SLOT_ALTERNATIVES = liveDb.dbCatalog.slotAlternatives;
+  const [selectedDb, setSelectedDb] = useState<DbEngineSpec | null>(null);
   const [pipeline, setPipeline] = useState<Record<ComponentSlot, string>>(DEFAULT_PIPELINE);
   const [trafficQps, setTrafficQps] = useState<number>(40000);
   const [readRatio, setReadRatio] = useState<number>(80);

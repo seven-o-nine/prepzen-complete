@@ -11,10 +11,13 @@ import {
   GitBranch,
   Gauge,
 } from 'lucide-react';
-import { STORAGE_ENCYCLOPEDIA, type StorageSystemEntry } from '../data/storageEncyclopedia';
+import { type StorageSystemEntry } from '../data/storageEncyclopedia';
+import { usePrepZenData } from '../context/PrepZenDataContext';
 import { InfoButton } from './InfoButton';
 
 export const StorageEncyclopedia: React.FC = () => {
+  const { data: liveDb } = usePrepZenData();
+  const STORAGE_ENCYCLOPEDIA = liveDb.storageSystems;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [search, setSearch] = useState<string>('');
@@ -37,7 +40,7 @@ export const StorageEncyclopedia: React.FC = () => {
         s.overviewProse.toLowerCase().includes(q)
       );
     });
-  }, [categoryFilter, search]);
+  }, [categoryFilter, search, STORAGE_ENCYCLOPEDIA]);
 
   const selected: StorageSystemEntry | undefined = STORAGE_ENCYCLOPEDIA.find((s) => s.id === selectedId);
 

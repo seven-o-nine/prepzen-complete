@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Play, Pause, RotateCcw, Cpu } from 'lucide-react';
-import { LATENCY_NUMBERS, type LatencyEntry } from '../data/sdHandbook';
+import { type LatencyEntry } from '../data/sdHandbook';
+import { usePrepZenData } from '../context/PrepZenDataContext';
 import { InfoButton } from './InfoButton';
 
 type NodeId =
@@ -102,6 +103,8 @@ function edgePath(a: SystemNode, b: SystemNode): string {
 }
 
 export const LatencyEndToEndStudio: React.FC = () => {
+  const { data: liveDb } = usePrepZenData();
+  const LATENCY_NUMBERS = liveDb.sdHandbook.latencyNumbers;
   const [preset, setPreset] = useState<PrimerPresetId>('NEWS_FEED');
   const [enabled, setEnabled] = useState<Record<NodeId, boolean>>(PRESET_CONFIGS.NEWS_FEED.enabled);
   const [faults, setFaults] = useState<Record<NodeId, boolean>>(PRESET_CONFIGS.NEWS_FEED.faults);

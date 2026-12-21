@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { Calculator, Globe, Compass, Zap } from 'lucide-react';
-import {
-  SYSTEM_SCALE_BENCHMARKS,
-  ESTIMATION_KEYWORDS,
-  SCALE_WALKTHROUGHS,
-} from '../data/scaleEstimationData';
+import { usePrepZenData } from '../context/PrepZenDataContext';
 import { InfoButton } from './InfoButton';
 
 export const ScaleCalculatorTab: React.FC = () => {
+  const { data: liveDb } = usePrepZenData();
+  const SYSTEM_SCALE_BENCHMARKS = liveDb.scaleEstimation.benchmarks;
+  const ESTIMATION_KEYWORDS = liveDb.scaleEstimation.keywords;
+  const SCALE_WALKTHROUGHS = liveDb.scaleEstimation.walkthroughs;
   const [dauMillions, setDauMillions] = useState<number>(20);
   const [readsPerUser, setReadsPerUser] = useState<number>(15);
   const [writesPerUser, setWritesPerUser] = useState<number>(2);

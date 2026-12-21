@@ -14,70 +14,34 @@ import {
   Settings,
   FolderKanban,
   Clock,
-  Lock,
+  Cloud,
+  HardDrive,
+  History,
 } from 'lucide-react';
 import { InfoButton } from './InfoButton';
-
-export interface PomodoroProject {
-  id: string;
-  name: string;
-  targetMinutes: number;
-  completedMinutes: number;
-  sessionsCompleted: number;
-  notes: string;
-}
-
-interface TimerSettings {
-  focusMinutes: number;
-  shortBreakMinutes: number;
-  longBreakMinutes: number;
-  longBreakInterval: number;
-  autoStartBreak: boolean;
-  autoStartFocus: boolean;
-  fullScreenOnStart: boolean;
-  soundEnabled: boolean;
-  soundType: 'chime' | 'bell' | 'beep';
-}
+import {
+  DEFAULT_POMO_PROJECTS,
+  DEFAULT_TIMER_SETTINGS,
+  subscribePomodoroProjects,
+  savePomodoroProject,
+  deletePomodoroProject,
+  subscribePomodoroSessions,
+  logPomodoroSession,
+  subscribeTimerSettings,
+  saveTimerSettings,
+  type PomodoroProjectRecord,
+  type PomodoroSessionRecord,
+  type TimerSettingsRecord,
+} from '../services/prepzenDb';
 
 type TimerPhase = 'FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK';
 
 interface PomodoroWatchProps {
   userKey: string;
-  canEdit: boolean;
+  isSignedIn: boolean;
 }
 
-const DEFAULT_SETTINGS: TimerSettings = {
-  focusMinutes: 25,
-  shortBreakMinutes: 5,
-  longBreakMinutes: 15,
-  longBreakInterval: 4,
-  autoStartBreak: false,
-  autoStartFocus: false,
-  fullScreenOnStart: true,
-  soundEnabled: true,
-  soundType: 'chime',
-};
-
-const DEFAULT_PROJECTS: PomodoroProject[] = [
-  {
-    id: 'proj-dsa',
-    name: 'DSA Master Patterns (Java)',
-    targetMinutes: 600,
-    completedMinutes: 0,
-    sessionsCompleted: 0,
-    notes: 'Striver 180 sheet & concurrency drills',
-  },
-  {
-    id: 'proj-hld',
-    name: 'System Design & DDIA',
-    targetMinutes: 450,
-    completedMinutes: 0,
-    sessionsCompleted: 0,
-    notes: 'HLD mocks, storage engines, and scale math',
-  },
-];
-
-function playCompletionSound(type: TimerSettings['soundType']) {
+function playCompletionSound(type: TimerSettingsRecord['soundType']) {
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AudioCtx();
@@ -107,42 +71,119 @@ function playCompletionSound(type: TimerSettings['soundType']) {
   }
 }
 
-export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }) => {
+export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, isSignedIn }) => {
   const projectsKey = `prepzen_pomo_projects_${userKey}`;
   const settingsKey = `prepzen_pomo_settings_${userKey}`;
 
-  const [projects, setProjects] = useState<PomodoroProject[]>(() => {
-    try {
-      const saved = localStorage.getItem(projectsKey);
-      return saved ? (JSON.parse(saved) as PomodoroProject[]) : DEFAULT_PROJECTS;
-    } catch {
-      return DEFAULT_PROJECTS;
-    }
-  });
+  const [projects, setProjects] = useState<PomodoroProjectRecord[]>(DEFAULT_POMO_PROJECTS);
+  const [sessions, setSessions] = useState<PomodoroSessionRecord[]>([]);
+  const [settings, setSettings] = useState<TimerSettingsRecord>(DEFAULT_TIMER_SETTINGS);
+  const [loadedKey, setLoadedKey] = useState<string>('');
+  const [syncState, setSyncState] = useState<'CLOUD' | 'LOCAL' | 'FALLBACK'>('LOCAL');
 
-  const [settings, setSettings] = useState<TimerSettings>(() => {
-    try {
-      const saved = localStorage.getItem(settingsKey);
-      return saved ? { ...DEFAULT_SETTINGS, ...(JSON.parse(saved) as Partial<TimerSettings>) } : DEFAULT_SETTINGS;
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
-
-  const [activeProjectId, setActiveProjectId] = useState<string>(projects[0]?.id || DEFAULT_PROJECTS[0].id);
+  const [activeProjectId, setActiveProjectId] = useState<string>(DEFAULT_POMO_PROJECTS[0].id);
   const [phase, setPhase] = useState<TimerPhase>('FOCUS');
-  const [secondsLeft, setSecondsLeft] = useState<number>(settings.focusMinutes * 60);
+  const [secondsLeft, setSecondsLeft] = useState<number>(DEFAULT_TIMER_SETTINGS.focusMinutes * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [cycleCount, setCycleCount] = useState<number>(0);
 
-  // Add/Edit project form
   const [newProjName, setNewProjName] = useState('');
   const [newProjTarget, setNewProjTarget] = useState('300');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editMinutes, setEditMinutes] = useState<string>('0');
   const [editNotes, setEditNotes] = useState<string>('');
+
+  const endTimeRef = useRef<number | null>(null);
+
+  // Load local cache + live Firestore subscriptions for signed-in user
+  useEffect(() => {
+    try {
+      const sp = localStorage.getItem(projectsKey);
+      const parsedP = sp ? (JSON.parse(sp) as PomodoroProjectRecord[]) : DEFAULT_POMO_PROJECTS;
+      if (Array.isArray(parsedP) && parsedP.length > 0) {
+        setProjects(parsedP);
+        setActiveProjectId(parsedP[0].id);
+      } else {
+        setProjects(DEFAULT_POMO_PROJECTS);
+        setActiveProjectId(DEFAULT_POMO_PROJECTS[0].id);
+      }
+      const ss = localStorage.getItem(settingsKey);
+      if (ss) {
+        const parsedS = { ...DEFAULT_TIMER_SETTINGS, ...(JSON.parse(ss) as Partial<TimerSettingsRecord>) };
+        setSettings(parsedS);
+        if (!isRunning) setSecondsLeft(parsedS.focusMinutes * 60);
+      }
+    } catch {
+      // ignore
+    }
+    setLoadedKey(projectsKey);
+
+    if (!isSignedIn) {
+      setSessions([]);
+      setSyncState('LOCAL');
+      return;
+    }
+
+    setSyncState('CLOUD');
+    const unsubP = subscribePomodoroProjects(
+      userKey,
+      (remote) => {
+        if (remote.length > 0) {
+          setProjects(remote);
+          setActiveProjectId((curr) => (remote.some((r) => r.id === curr) ? curr : remote[0].id));
+        }
+        setSyncState('CLOUD');
+      },
+      () => setSyncState('FALLBACK')
+    );
+
+    const unsubS = subscribePomodoroSessions(
+      userKey,
+      (remote) => setSessions(remote),
+      () => setSyncState('FALLBACK')
+    );
+
+    const unsubT = subscribeTimerSettings(
+      userKey,
+      (remote) => {
+        setSettings(remote);
+      },
+      () => setSyncState('FALLBACK')
+    );
+
+    return () => {
+      unsubP();
+      unsubS();
+      unsubT();
+    };
+  }, [userKey, isSignedIn, projectsKey, settingsKey]);
+
+  // Persist local cache mirror
+  useEffect(() => {
+    if (loadedKey !== projectsKey) return;
+    try {
+      localStorage.setItem(projectsKey, JSON.stringify(projects));
+    } catch {}
+  }, [projects, projectsKey, loadedKey]);
+
+  useEffect(() => {
+    if (loadedKey !== projectsKey) return;
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(settings));
+    } catch {}
+  }, [settings, settingsKey, loadedKey]);
+
+  const updateSettings = (updater: (prev: TimerSettingsRecord) => TimerSettingsRecord) => {
+    setSettings((prev) => {
+      const next = updater(prev);
+      if (isSignedIn) {
+        void saveTimerSettings(userKey, next).catch(() => setSyncState('FALLBACK'));
+      }
+      return next;
+    });
+  };
 
   const phaseTotalSeconds =
     phase === 'FOCUS'
@@ -150,32 +191,6 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
       : phase === 'SHORT_BREAK'
         ? settings.shortBreakMinutes * 60
         : settings.longBreakMinutes * 60;
-
-  const endTimeRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(projectsKey, JSON.stringify(projects));
-    } catch {}
-  }, [projects, projectsKey]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(settingsKey, JSON.stringify(settings));
-    } catch {}
-  }, [settings, settingsKey]);
-
-  // Reload user-scoped projects when userKey changes
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(projectsKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as PomodoroProject[];
-        setProjects(parsed);
-        if (parsed[0]) setActiveProjectId(parsed[0].id);
-      }
-    } catch {}
-  }, [projectsKey]);
 
   useEffect(() => {
     if (!isRunning) {
@@ -191,32 +206,41 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
 
       if (remaining === 0) {
         window.clearInterval(timer);
-        if (settings.soundEnabled) {
-          playCompletionSound(settings.soundType);
-        }
+        if (settings.soundEnabled) playCompletionSound(settings.soundType);
 
         if (phase === 'FOCUS') {
           const nextCycle = cycleCount + 1;
           setCycleCount(nextCycle);
-          setProjects((prev) =>
-            prev.map((p) =>
-              p.id === activeProjectId
-                ? {
-                    ...p,
-                    completedMinutes: p.completedMinutes + settings.focusMinutes,
-                    sessionsCompleted: p.sessionsCompleted + 1,
-                  }
-                : p
-            )
-          );
+          const targetProj = projects.find((p) => p.id === activeProjectId);
+          if (targetProj) {
+            const updatedProj: PomodoroProjectRecord = {
+              ...targetProj,
+              completedMinutes: targetProj.completedMinutes + settings.focusMinutes,
+              sessionsCompleted: targetProj.sessionsCompleted + 1,
+              updatedAt: Date.now(),
+            };
+            setProjects((prev) => prev.map((p) => (p.id === activeProjectId ? updatedProj : p)));
+            if (isSignedIn) {
+              void savePomodoroProject(userKey, updatedProj).catch(() => setSyncState('FALLBACK'));
+              const sessRec: PomodoroSessionRecord = {
+                id: `sess-${Date.now()}`,
+                projectId: updatedProj.id,
+                projectName: updatedProj.name,
+                minutes: settings.focusMinutes,
+                phase: 'FOCUS',
+                completedAt: Date.now(),
+              };
+              void logPomodoroSession(userKey, sessRec).catch(() => setSyncState('FALLBACK'));
+            }
+          }
           const nextPhase: TimerPhase =
             nextCycle % settings.longBreakInterval === 0 ? 'LONG_BREAK' : 'SHORT_BREAK';
           setPhase(nextPhase);
-          const nextSecs =
+          setSecondsLeft(
             nextPhase === 'LONG_BREAK'
               ? settings.longBreakMinutes * 60
-              : settings.shortBreakMinutes * 60;
-          setSecondsLeft(nextSecs);
+              : settings.shortBreakMinutes * 60
+          );
           setIsRunning(settings.autoStartBreak);
         } else {
           setPhase('FOCUS');
@@ -227,60 +251,51 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
     }, 250);
 
     return () => window.clearInterval(timer);
-  }, [isRunning, phase, activeProjectId, settings, cycleCount]);
+  }, [isRunning, phase, activeProjectId, projects, settings, cycleCount, isSignedIn, userKey]);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) || projects[0];
 
-  const handleStart = () => {
-    setIsRunning(true);
-    if (settings.fullScreenOnStart) {
-      setIsFullScreen(true);
-    }
-  };
-
-  const handleReset = () => {
-    setIsRunning(false);
-    setSecondsLeft(phaseTotalSeconds);
-  };
-
-  const switchPhase = (next: TimerPhase) => {
-    setIsRunning(false);
-    setPhase(next);
-    setSecondsLeft(
-      next === 'FOCUS'
-        ? settings.focusMinutes * 60
-        : next === 'SHORT_BREAK'
-          ? settings.shortBreakMinutes * 60
-          : settings.longBreakMinutes * 60
-    );
-  };
-
   const handleAddProject = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canEdit || !newProjName.trim()) return;
-    const item: PomodoroProject = {
+    if (!newProjName.trim()) return;
+    const item: PomodoroProjectRecord = {
       id: `proj-${Date.now()}`,
       name: newProjName.trim(),
       targetMinutes: Math.max(25, Number(newProjTarget) || 300),
       completedMinutes: 0,
       sessionsCompleted: 0,
       notes: '',
+      updatedAt: Date.now(),
     };
     setProjects((prev) => [item, ...prev]);
     setActiveProjectId(item.id);
     setNewProjName('');
+    if (isSignedIn) {
+      void savePomodoroProject(userKey, item).catch(() => setSyncState('FALLBACK'));
+    }
   };
 
   const saveProjectEdit = (id: string) => {
-    if (!canEdit) return;
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? { ...p, completedMinutes: Math.max(0, Number(editMinutes) || 0), notes: editNotes }
-          : p
-      )
-    );
+    const existing = projects.find((p) => p.id === id);
+    if (!existing) return;
+    const updated: PomodoroProjectRecord = {
+      ...existing,
+      completedMinutes: Math.max(0, Number(editMinutes) || 0),
+      notes: editNotes,
+      updatedAt: Date.now(),
+    };
+    setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
     setEditingId(null);
+    if (isSignedIn) {
+      void savePomodoroProject(userKey, updated).catch(() => setSyncState('FALLBACK'));
+    }
+  };
+
+  const handleDeleteProject = (id: string) => {
+    setProjects((prev) => prev.filter((x) => x.id !== id));
+    if (isSignedIn) {
+      void deletePomodoroProject(userKey, id).catch(() => setSyncState('FALLBACK'));
+    }
   };
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -310,7 +325,17 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         {(['FOCUS', 'SHORT_BREAK', 'LONG_BREAK'] as TimerPhase[]).map((p) => (
           <button
             key={p}
-            onClick={() => switchPhase(p)}
+            onClick={() => {
+              setIsRunning(false);
+              setPhase(p);
+              setSecondsLeft(
+                p === 'FOCUS'
+                  ? settings.focusMinutes * 60
+                  : p === 'SHORT_BREAK'
+                    ? settings.shortBreakMinutes * 60
+                    : settings.longBreakMinutes * 60
+              );
+            }}
             style={{
               padding: '6px 14px',
               borderRadius: '999px',
@@ -333,7 +358,6 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         </div>
       )}
 
-      {/* Circular Watch */}
       <div style={{ position: 'relative', width: '260px', height: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <svg width="260" height="260" style={{ transform: 'rotate(-90deg)' }}>
           <circle cx="130" cy="130" r={radius} fill="none" stroke={full ? '#1e293b' : '#e2e8f0'} strokeWidth="12" />
@@ -360,24 +384,14 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         </div>
       </div>
 
-      {/* Controls */}
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
         {!isRunning ? (
           <button
-            onClick={handleStart}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '12px 26px',
-              borderRadius: '12px',
-              border: 'none',
-              backgroundColor: '#0d9488',
-              color: '#ffffff',
-              fontSize: '15px',
-              fontWeight: 700,
-              cursor: 'pointer',
+            onClick={() => {
+              setIsRunning(true);
+              if (settings.fullScreenOnStart) setIsFullScreen(true);
             }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '12px 26px', borderRadius: '12px', border: 'none', backgroundColor: '#0d9488', color: '#ffffff', fontSize: '15px', fontWeight: 700, cursor: 'pointer' }}
           >
             <Play size={17} />
             <span>Start Focus</span>
@@ -385,19 +399,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         ) : (
           <button
             onClick={() => setIsRunning(false)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '12px 26px',
-              borderRadius: '12px',
-              border: 'none',
-              backgroundColor: '#f59e0b',
-              color: '#ffffff',
-              fontSize: '15px',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '12px 26px', borderRadius: '12px', border: 'none', backgroundColor: '#f59e0b', color: '#ffffff', fontSize: '15px', fontWeight: 700, cursor: 'pointer' }}
           >
             <Pause size={17} />
             <span>Pause</span>
@@ -405,20 +407,11 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         )}
 
         <button
-          onClick={handleReset}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '12px 16px',
-            borderRadius: '12px',
-            border: '1px solid #475569',
-            backgroundColor: 'transparent',
-            color: full ? '#e2e8f0' : '#334155',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
+          onClick={() => {
+            setIsRunning(false);
+            setSecondsLeft(phaseTotalSeconds);
           }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '12px 16px', borderRadius: '12px', border: '1px solid #475569', backgroundColor: 'transparent', color: full ? '#e2e8f0' : '#334155', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
         >
           <RotateCcw size={15} />
           <span>Reset</span>
@@ -426,19 +419,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
 
         <button
           onClick={() => setIsFullScreen((f) => !f)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '12px 16px',
-            borderRadius: '12px',
-            border: '1px solid #475569',
-            backgroundColor: 'transparent',
-            color: full ? '#e2e8f0' : '#334155',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '12px 16px', borderRadius: '12px', border: '1px solid #475569', backgroundColor: 'transparent', color: full ? '#e2e8f0' : '#334155', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
         >
           {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           <span>{full ? 'Exit Full Screen' : 'Full Screen'}</span>
@@ -457,24 +438,41 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
 
   return (
     <div style={{ display: 'grid', gap: '20px' }}>
-      {/* Header */}
       <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
         <div>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase' }}>
-            Deep Work Watch · Full-Screen Focus
+            Deep Work Watch · Full-Screen Focus · Database Synced
           </div>
           <h1 style={{ margin: '4px 0', fontSize: '24px', fontWeight: 800 }}>Pomodoro Focus Watch & Projects</h1>
           <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
-            Starting the timer launches full-screen focus mode and automatically logs completed minutes to your selected project.
+            Every signed-in user gets private cloud-synced projects, session history, and timer settings under <code>users/&#123;uid&#125;/</code>.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '5px 10px',
+              borderRadius: '999px',
+              fontSize: '11px',
+              fontWeight: 700,
+              background: syncState === 'CLOUD' ? '#f0fdf4' : '#f1f5f9',
+              color: syncState === 'CLOUD' ? '#15803d' : '#334155',
+              border: `1px solid ${syncState === 'CLOUD' ? '#bbf7d0' : '#cbd5e1'}`,
+            }}
+          >
+            {syncState === 'CLOUD' ? <Cloud size={12} /> : <HardDrive size={12} />}
+            <span>{syncState === 'CLOUD' ? 'Synced to Firestore' : 'Local browser only'}</span>
+          </span>
+
           <InfoButton
-            title="Pomodoro Focus Watch & Project Tracking"
+            title="Pomodoro Focus Watch & Cloud Persistence"
             subtitle="Productivity Architecture"
             body={
-              'Deep technical interview preparation (DSA, HLD, DDIA) suffers heavily from context switching. This Pomodoro watch uses timestamp-based drift correction so the countdown stays accurate even when the browser tab is backgrounded.\n\nWhen you click Start Focus, the watch automatically expands to full screen to eliminate distractions. Upon completion, a synthesized Web Audio API chime plays (no external audio files required) and the completed focus minutes are saved directly into your selected project. Admins can create, edit, and adjust project progress and timer settings.'
+              'Starting the timer launches full-screen focus mode and uses timestamp drift correction so the countdown stays exact even when Chrome throttles background tabs.\n\nWhen signed in with Gmail, your projects live at users/{uid}/pomodoroProjects, every completed focus block writes an immutable log to users/{uid}/pomodoroSessions, and your duration/sound preferences persist at users/{uid}/settings/timer. Signing in on another device automatically brings all of your focus history with you.'
             }
           />
           <button
@@ -487,7 +485,6 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         </div>
       </section>
 
-      {/* Settings Drawer */}
       {showSettings && (
         <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '14px' }}>
           <div style={{ fontWeight: 700, fontSize: '16px' }}>Timer & Sound Settings</div>
@@ -501,7 +498,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                 value={settings.focusMinutes}
                 onChange={(e) => {
                   const val = Math.max(1, Number(e.target.value) || 25);
-                  setSettings((s) => ({ ...s, focusMinutes: val }));
+                  updateSettings((s) => ({ ...s, focusMinutes: val }));
                   if (phase === 'FOCUS' && !isRunning) setSecondsLeft(val * 60);
                 }}
                 style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', marginTop: '4px' }}
@@ -514,7 +511,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                 min={1}
                 max={30}
                 value={settings.shortBreakMinutes}
-                onChange={(e) => setSettings((s) => ({ ...s, shortBreakMinutes: Math.max(1, Number(e.target.value) || 5) }))}
+                onChange={(e) => updateSettings((s) => ({ ...s, shortBreakMinutes: Math.max(1, Number(e.target.value) || 5) }))}
                 style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', marginTop: '4px' }}
               />
             </label>
@@ -525,7 +522,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                 min={5}
                 max={60}
                 value={settings.longBreakMinutes}
-                onChange={(e) => setSettings((s) => ({ ...s, longBreakMinutes: Math.max(5, Number(e.target.value) || 15) }))}
+                onChange={(e) => updateSettings((s) => ({ ...s, longBreakMinutes: Math.max(5, Number(e.target.value) || 15) }))}
                 style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', marginTop: '4px' }}
               />
             </label>
@@ -533,7 +530,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
               Completion Sound:
               <select
                 value={settings.soundType}
-                onChange={(e) => setSettings((s) => ({ ...s, soundType: e.target.value as TimerSettings['soundType'] }))}
+                onChange={(e) => updateSettings((s) => ({ ...s, soundType: e.target.value as TimerSettingsRecord['soundType'] }))}
                 style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', marginTop: '4px', background: '#fff' }}
               >
                 <option value="chime">Soft Chime</option>
@@ -542,30 +539,17 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
               </select>
             </label>
           </div>
-
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', fontSize: '13px' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={settings.fullScreenOnStart}
-                onChange={(e) => setSettings((s) => ({ ...s, fullScreenOnStart: e.target.checked }))}
-              />
+              <input type="checkbox" checked={settings.fullScreenOnStart} onChange={(e) => updateSettings((s) => ({ ...s, fullScreenOnStart: e.target.checked }))} />
               <span>Full-screen on Start</span>
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={settings.soundEnabled}
-                onChange={(e) => setSettings((s) => ({ ...s, soundEnabled: e.target.checked }))}
-              />
+              <input type="checkbox" checked={settings.soundEnabled} onChange={(e) => updateSettings((s) => ({ ...s, soundEnabled: e.target.checked }))} />
               <span>Play sound on completion</span>
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={settings.autoStartBreak}
-                onChange={(e) => setSettings((s) => ({ ...s, autoStartBreak: e.target.checked }))}
-              />
+              <input type="checkbox" checked={settings.autoStartBreak} onChange={(e) => updateSettings((s) => ({ ...s, autoStartBreak: e.target.checked }))} />
               <span>Auto-start breaks</span>
             </label>
             <button
@@ -580,50 +564,23 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
         </section>
       )}
 
-      {/* Watch + Projects Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px', alignItems: 'start' }}>
         {watchFace(false)}
 
-        {/* Projects Panel */}
         <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '18px', padding: '20px', display: 'grid', gap: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
-              <FolderKanban size={18} color="#4f46e5" />
-              <span>Projects & Saved Progress</span>
-            </div>
-            {!canEdit && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b45309', background: '#fffbeb', padding: '4px 8px', borderRadius: '999px', fontWeight: 600 }}>
-                <Lock size={11} />
-                <span>Admin required to edit</span>
-              </span>
-            )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
+            <FolderKanban size={18} color="#4f46e5" />
+            <span>Projects & Saved Progress</span>
           </div>
 
-          {canEdit && (
-            <form onSubmit={handleAddProject} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <input
-                type="text"
-                placeholder="New project name (e.g. LLD Spring Boot)"
-                value={newProjName}
-                onChange={(e) => setNewProjName(e.target.value)}
-                style={{ flex: '1 1 180px', padding: '9px 11px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }}
-              />
-              <input
-                type="number"
-                placeholder="Target mins"
-                value={newProjTarget}
-                onChange={(e) => setNewProjTarget(e.target.value)}
-                style={{ width: '100px', padding: '9px 11px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }}
-              />
-              <button
-                type="submit"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '9px 14px', borderRadius: '9px', border: 'none', background: '#4f46e5', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-              >
-                <Plus size={15} />
-                <span>Add</span>
-              </button>
-            </form>
-          )}
+          <form onSubmit={handleAddProject} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <input type="text" placeholder="New project name (e.g. LLD Spring Boot)" value={newProjName} onChange={(e) => setNewProjName(e.target.value)} style={{ flex: '1 1 180px', padding: '9px 11px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }} />
+            <input type="number" placeholder="Target mins" value={newProjTarget} onChange={(e) => setNewProjTarget(e.target.value)} style={{ width: '100px', padding: '9px 11px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }} />
+            <button type="submit" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '9px 14px', borderRadius: '9px', border: 'none', background: '#4f46e5', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+              <Plus size={15} />
+              <span>Add</span>
+            </button>
+          </form>
 
           <div style={{ display: 'grid', gap: '10px' }}>
             {projects.map((p) => {
@@ -634,15 +591,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                 <div
                   key={p.id}
                   onClick={() => setActiveProjectId(p.id)}
-                  style={{
-                    padding: '14px',
-                    borderRadius: '12px',
-                    border: isSel ? '1.5px solid #0f766e' : '1px solid #e2e8f0',
-                    background: isSel ? '#f0fdfa' : '#faf8f5',
-                    cursor: 'pointer',
-                    display: 'grid',
-                    gap: '8px',
-                  }}
+                  style={{ padding: '14px', borderRadius: '12px', border: isSel ? '1.5px solid #0f766e' : '1px solid #e2e8f0', background: isSel ? '#f0fdfa' : '#faf8f5', cursor: 'pointer', display: 'grid', gap: '8px' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                     <strong style={{ fontSize: '14px', color: '#0f172a' }}>{p.name}</strong>
@@ -651,7 +600,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                         <Clock size={12} />
                         {p.completedMinutes}/{p.targetMinutes}m ({p.sessionsCompleted}x)
                       </span>
-                      {canEdit && !isEditing && (
+                      {!isEditing && (
                         <>
                           <button
                             onClick={(e) => {
@@ -668,7 +617,7 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setProjects((prev) => prev.filter((x) => x.id !== p.id));
+                                handleDeleteProject(p.id);
                               }}
                               style={{ background: '#fff', border: '1px solid #fecaca', borderRadius: '6px', padding: '4px', color: '#dc2626', cursor: 'pointer' }}
                             >
@@ -679,31 +628,14 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
                       )}
                     </div>
                   </div>
-
                   <div style={{ height: '7px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}>
                     <div style={{ width: `${progressPct}%`, height: '100%', background: '#0d9488' }} />
                   </div>
-
                   {isEditing ? (
                     <div onClick={(e) => e.stopPropagation()} style={{ display: 'grid', gap: '6px', marginTop: '4px' }}>
-                      <input
-                        type="number"
-                        value={editMinutes}
-                        onChange={(e) => setEditMinutes(e.target.value)}
-                        placeholder="Logged minutes"
-                        style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
-                      />
-                      <input
-                        type="text"
-                        value={editNotes}
-                        onChange={(e) => setEditNotes(e.target.value)}
-                        placeholder="Project notes"
-                        style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
-                      />
-                      <button
-                        onClick={() => saveProjectEdit(p.id)}
-                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#0f766e', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-                      >
+                      <input type="number" value={editMinutes} onChange={(e) => setEditMinutes(e.target.value)} placeholder="Logged minutes" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+                      <input type="text" value={editNotes} onChange={(e) => setEditNotes(e.target.value)} placeholder="Project notes" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+                      <button onClick={() => saveProjectEdit(p.id)} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#0f766e', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
                         <Check size={13} />
                         <span>Save Progress</span>
                       </button>
@@ -717,6 +649,25 @@ export const PomodoroWatch: React.FC<PomodoroWatchProps> = ({ userKey, canEdit }
           </div>
         </section>
       </div>
+
+      {/* Recent Focus Sessions Log (from Firestore) */}
+      {isSignedIn && sessions.length > 0 && (
+        <section style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'grid', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '16px' }}>
+            <History size={16} color="#0f766e" />
+            <span>Recent Completed Sessions (Cloud Log)</span>
+          </div>
+          <div style={{ display: 'grid', gap: '6px' }}>
+            {sessions.slice(0, 10).map((s) => (
+              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '9px', background: '#faf8f5', border: '1px solid #e2e8f0', fontSize: '12px' }}>
+                <strong>{s.projectName}</strong>
+                <span style={{ color: '#0f766e', fontWeight: 700 }}>+{s.minutes} min</span>
+                <span style={{ color: '#64748b' }}>{new Date(s.completedAt).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

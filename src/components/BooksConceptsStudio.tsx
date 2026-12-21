@@ -12,8 +12,8 @@ import {
   EyeOff,
   ChevronRight,
 } from 'lucide-react';
-import { DDIA_CHAPTERS, type BookChapter, type BookConcept } from '../data/ddiaBook';
-import { DB_INTERNALS_CHAPTERS } from '../data/dbInternalsBook';
+import { type BookChapter, type BookConcept } from '../data/ddiaBook';
+import { usePrepZenData } from '../context/PrepZenDataContext';
 
 type BookId = 'DDIA' | 'DBI';
 type ConceptPage = 'SUMMARY' | 'DIAGRAM' | 'PITFALLS' | 'INTERACTIVE' | 'GEMINI';
@@ -35,6 +35,9 @@ function buildGeminiPrompt(bookTitle: string, chapter: BookChapter, concept: Boo
 }
 
 export const BooksConceptsStudio: React.FC = () => {
+  const { data: liveDb } = usePrepZenData();
+  const DDIA_CHAPTERS = liveDb.ddiaChapters;
+  const DB_INTERNALS_CHAPTERS = liveDb.dbInternalsChapters;
   const [activeBook, setActiveBook] = useState<BookId>('DDIA');
   const [search, setSearch] = useState('');
   const [selectedChapterId, setSelectedChapterId] = useState<string>(DDIA_CHAPTERS[0].id);
